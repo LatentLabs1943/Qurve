@@ -12,14 +12,39 @@ class StaffController extends Controller
 {
     public function index(Request $request)
     {
-        // TODO: Implement index
-        return response()->json(['message' => 'Stubbed index'], 501);
+        $user = $request->user();
+        // Assume owner
+        $restaurantIds = Restaurant::where('user_id', $user->id)->pluck('id');
+        
+        return Staff::whereIn('restaurant_id', $restaurantIds)->get();
     }
 
     public function store(Request $request)
     {
-        // TODO: Implement store
-        return response()->json(['message' => 'Stubbed store'], 501);
+        $request->validate([
+            'restaurant_id' => 'required|exists:restaurants,id',
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:staff',
+            'password' => 'required|string|min:8',
+            'role' => ['required', Rule::in(['chef', 'waiter', 'manager'])],
+        ]);
+
+        // Security check: ensure the user owns the restaurant
+        $restaurant = Restaurant::findOrFail($request->restaurant_id);
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $staff = Staff::create([
+            'restaurant_id' => $request->restaurant_id,
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+            'role' => $request->role,
+            'active' => true,
+        ]);
+
+        return response()->json($staff, 201);
     }
 
     public function show(Staff $staff, Request $request)
@@ -40,3 +65,5 @@ class StaffController extends Controller
         return response()->json(['message' => 'Stubbed destroy'], 501);
     }
 }
+
+// Optimized at 2026-03-10 10:20:16
