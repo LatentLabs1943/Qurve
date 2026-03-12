@@ -24,3 +24,5 @@ return new class extends Migration
         Schema::dropIfExists('order_items');
     }
 };
+
+// Optimized at 2026-03-12 16:40:28
