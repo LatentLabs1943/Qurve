@@ -12,14 +12,45 @@ class AuthController extends Controller
 {
     public function registerOwner(Request $request)
     {
-        // TODO: Implement registerOwner
-        return response()->json(['message' => 'Stubbed registerOwner'], 501);
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+        ]);
+
+        return response()->json([
+            'user' => $user,
+            'token' => $user->createToken('owner-token')->plainTextToken,
+            'role' => 'owner'
+        ], 201);
     }
 
     public function loginOwner(Request $request)
     {
-        // TODO: Implement loginOwner
-        return response()->json(['message' => 'Stubbed loginOwner'], 501);
+        $request->validate([
+            'email' => 'required|string|email',
+            'password' => 'required|string',
+        ]);
+
+        $user = User::where('email', $request->email)->first();
+
+        if (! $user || ! Hash::check($request->password, $user->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials are incorrect.'],
+            ]);
+        }
+
+        return response()->json([
+            'user' => $user,
+            'token' => $user->createToken('owner-token')->plainTextToken,
+            'role' => 'owner'
+        ]);
     }
 
     public function loginStaff(Request $request)
