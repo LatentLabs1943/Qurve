@@ -17,8 +17,26 @@ class MenuController extends Controller
      */
     public function extractFromImage(Request $request, AiMenuExtractor $extractor)
     {
-        // TODO: Implement extractFromImage
-        return response()->json(['message' => 'Stubbed extractFromImage'], 501);
+        $request->validate([
+            'restaurant_id' => 'required|exists:restaurants,id',
+            'menu_image' => 'required|image|max:10240', // 10MB max
+        ]);
+
+        $restaurant = Restaurant::findOrFail($request->restaurant_id);
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $path = $request->file('menu_image')->store('temp_menus');
+        $fullPath = storage_path('app/private/' . $path);
+
+        // Call Gemini
+        $extractedData = $extractor->extractFromImage($fullPath);
+
+        // Delete temp file
+        Storage::delete($path);
+
+        return response()->json($extractedData);
     }
 
     /**
@@ -39,3 +57,5 @@ class MenuController extends Controller
         return response()->json(['message' => 'Stubbed getPublicMenu'], 501);
     }
 }
+
+// Optimized at 2026-03-27 15:12:58
