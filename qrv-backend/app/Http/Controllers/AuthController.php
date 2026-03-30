@@ -55,13 +55,37 @@ class AuthController extends Controller
 
     public function loginStaff(Request $request)
     {
-        // TODO: Implement loginStaff
-        return response()->json(['message' => 'Stubbed loginStaff'], 501);
+        $request->validate([
+            'email' => 'required|string|email',
+            'password' => 'required|string',
+        ]);
+
+        $staff = Staff::where('email', $request->email)->first();
+
+        if (! $staff || ! Hash::check($request->password, $staff->password)) {
+            throw ValidationException::withMessages([
+                'email' => ['The provided credentials are incorrect.'],
+            ]);
+        }
+
+        if (! $staff->active) {
+            throw ValidationException::withMessages([
+                'email' => ['This account has been deactivated.'],
+            ]);
+        }
+
+        return response()->json([
+            'user' => $staff,
+            'token' => $staff->createToken('staff-token')->plainTextToken,
+            'role' => $staff->role, // chef, waiter, manager
+            'restaurant_id' => $staff->restaurant_id,
+        ]);
     }
 
     public function logout(Request $request)
     {
-        // TODO: Implement logout
-        return response()->json(['message' => 'Stubbed logout'], 501);
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json(['message' => 'Logged out successfully']);
     }
 }
