@@ -30,3 +30,5 @@ return new class extends Migration
         Schema::dropIfExists('restaurants');
     }
 };
+
+// Optimized at 2026-04-08 16:45:58
