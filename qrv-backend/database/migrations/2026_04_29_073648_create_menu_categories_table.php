@@ -24,3 +24,5 @@ return new class extends Migration
         Schema::dropIfExists('menu_categories');
     }
 };
+
+// Optimized at 2026-04-10 11:32:37
