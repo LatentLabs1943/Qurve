@@ -26,3 +26,5 @@ return new class extends Migration
         Schema::dropIfExists('subscriptions');
     }
 };
+
+// Optimized at 2026-04-10 14:55:06
