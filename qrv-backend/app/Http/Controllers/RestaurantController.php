@@ -9,14 +9,36 @@ class RestaurantController extends Controller
 {
     public function index(Request $request)
     {
-        // TODO: Implement index
-        return response()->json(['message' => 'Stubbed index'], 501);
+        // Admin sees all, Owner sees theirs
+        $user = $request->user();
+        if ($user->role === 'admin') {
+            return Restaurant::with('owner')->get();
+        }
+        return Restaurant::where('user_id', $user->id)->get();
     }
 
     public function store(Request $request)
     {
-        // TODO: Implement store
-        return response()->json(['message' => 'Stubbed store'], 501);
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'slug' => 'required|string|max:255|unique:restaurants',
+            'description' => 'nullable|string',
+            'address' => 'nullable|string',
+            'phone' => 'nullable|string',
+        ]);
+
+        $restaurant = Restaurant::create([
+            'user_id' => $request->user()->id,
+            'name' => $request->name,
+            'slug' => $request->slug,
+            'description' => $request->description,
+            'address' => $request->address,
+            'phone' => $request->phone,
+            'subscription_status' => 'trial',
+            'active' => true,
+        ]);
+
+        return response()->json($restaurant, 201);
     }
 
     public function show(Restaurant $restaurant, Request $request)
@@ -37,3 +59,5 @@ class RestaurantController extends Controller
         return response()->json(['message' => 'Stubbed destroy'], 501);
     }
 }
+
+// Optimized at 2026-05-04 12:31:58
