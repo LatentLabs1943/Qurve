@@ -16,5 +16,3 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
 }
 
 export { Textarea }
-
-// Optimized at 2026-04-07 17:24:29
