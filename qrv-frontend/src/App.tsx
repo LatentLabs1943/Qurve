@@ -1,15 +1,13 @@
-import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 
 export default function App() {
     return (
-        <div className="flex flex-col items-center justify-center p-8 min-h-screen bg-zinc-950 text-white font-sans">
-            <div className="text-center space-y-4">
-                <h1 className="text-3xl font-bold tracking-tight">App</h1>
-                <p className="text-zinc-400 max-w-sm">This page is currently under construction. Please check back later.</p>
-                <div className="w-16 h-1 animate-pulse bg-rose-500 mx-auto rounded"></div>
+        <BrowserRouter>
+            <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900 flex items-center justify-center">
+                <Routes>
+                    <Route path="/" element={<div className="text-center p-8"><h1 className="text-2xl font-bold">Qurve Application</h1><p className="text-zinc-500">Router initialized.</p></div>} />
+                </Routes>
             </div>
-        </div>
+        </BrowserRouter>
     );
 }
-
-// Optimized at 2026-03-16 17:08:59
