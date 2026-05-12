@@ -11,5 +11,3 @@ export default function TableManager() {
         </div>
     );
 }
-
-// Optimized at 2026-03-26 16:35:09
