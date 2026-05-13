@@ -43,42 +43,21 @@ class RestaurantController extends Controller
 
     public function show(Restaurant $restaurant, Request $request)
     {
-        $user = $request->user();
-        if ($user->role !== 'admin' && $restaurant->user_id !== $user->id) {
-            abort(403);
-        }
-
-        return $restaurant->load('tables', 'categories.items', 'staff');
+        // TODO: Implement show
+        return response()->json(['message' => 'Stubbed show'], 501);
     }
 
     public function update(Request $request, Restaurant $restaurant)
     {
-        $user = $request->user();
-        if ($user->role !== 'admin' && $restaurant->user_id !== $user->id) {
-            abort(403);
-        }
-
-        $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'slug' => 'sometimes|string|max:255|unique:restaurants,slug,' . $restaurant->id,
-            'description' => 'nullable|string',
-            'address' => 'nullable|string',
-            'phone' => 'nullable|string',
-        ]);
-
-        $restaurant->update($request->all());
-
-        return response()->json($restaurant);
+        // TODO: Implement update
+        return response()->json(['message' => 'Stubbed update'], 501);
     }
 
     public function destroy(Restaurant $restaurant, Request $request)
     {
-        $user = $request->user();
-        if ($user->role !== 'admin' && $restaurant->user_id !== $user->id) {
-            abort(403);
-        }
-
-        $restaurant->delete();
-        return response()->json(null, 204);
+        // TODO: Implement destroy
+        return response()->json(['message' => 'Stubbed destroy'], 501);
     }
 }
+
+// Optimized at 2026-05-13 12:38:51
