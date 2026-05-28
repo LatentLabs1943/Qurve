@@ -11,5 +11,3 @@ export default function MenuEditor() {
         </div>
     );
 }
-
-// Optimized at 2026-05-04 13:29:16
