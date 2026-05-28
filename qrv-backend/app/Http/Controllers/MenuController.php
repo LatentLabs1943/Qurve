@@ -57,5 +57,3 @@ class MenuController extends Controller
         return response()->json(['message' => 'Stubbed getPublicMenu'], 501);
     }
 }
-
-// Optimized at 2026-03-27 15:12:58
