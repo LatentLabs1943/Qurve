@@ -17,8 +17,35 @@ class PaymentController extends Controller
      */
     public function initStripe(Request $request, Order $order)
     {
-        // TODO: Implement initStripe
-        return response()->json(['message' => 'Stubbed initStripe'], 501);
+        $request->validate([
+            'session_token' => 'nullable|string',
+            'tip_amount' => 'nullable|numeric|min:0'
+        ]);
+
+        $this->authorizeCustomerOrder($request, $order);
+        if ($order->payment_status === 'paid') return response()->json(['error' => 'Already paid'], 400);
+
+        Stripe::setApiKey(env('STRIPE_SECRET'));
+
+        $tip = $request->tip_amount ?? 0;
+        $totalAmount = $order->subtotal + $tip;
+        
+        $order->update([
+            'tip_amount' => $tip,
+            'total' => $totalAmount,
+            'payment_method' => 'stripe'
+        ]);
+
+        // Amount must be in cents
+        $paymentIntent = PaymentIntent::create([
+            'amount' => (int)($totalAmount * 100),
+            'currency' => strtolower($order->restaurant->currency ?? 'usd'),
+            'metadata' => ['order_id' => $order->id],
+        ]);
+
+        return response()->json([
+            'client_secret' => $paymentIntent->client_secret
+        ]);
     }
 
     /**
@@ -58,3 +85,5 @@ class PaymentController extends Controller
         return response()->json(['message' => 'Stubbed chapaWebhook'], 501);
     }
 }
+
+// Optimized at 2026-05-29 12:55:43
