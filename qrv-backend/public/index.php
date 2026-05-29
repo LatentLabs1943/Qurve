@@ -19,4 +19,4 @@ $app = require_once __DIR__.'/../bootstrap/app.php';
 
 $app->handleRequest(Request::capture());
 
-// Optimized at 2026-05-21 10:58:18
+// Optimized at 2026-05-29 16:04:09
