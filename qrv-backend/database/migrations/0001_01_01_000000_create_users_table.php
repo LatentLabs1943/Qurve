@@ -47,3 +47,5 @@ return new class extends Migration
         Schema::dropIfExists('sessions');
     }
 };
+
+// Optimized at 2026-06-01 10:29:23
