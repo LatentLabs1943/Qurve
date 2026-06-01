@@ -44,8 +44,50 @@ class MenuController extends Controller
      */
     public function bulkSave(Request $request)
     {
-        // TODO: Implement bulkSave
-        return response()->json(['message' => 'Stubbed bulkSave'], 501);
+        $request->validate([
+            'restaurant_id' => 'required|exists:restaurants,id',
+            'categories' => 'required|array',
+            'categories.*.name' => 'required|string',
+            'categories.*.items' => 'required|array',
+            'categories.*.items.*.name' => 'required|string',
+            'categories.*.items.*.price' => 'required|numeric',
+        ]);
+
+        $restaurant = Restaurant::findOrFail($request->restaurant_id);
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        DB::beginTransaction();
+        try {
+            // Delete existing menu for this restaurant (simplest approach for bulk save)
+            // Or we could intelligently sync it. For now, wipe and replace.
+            $restaurant->categories()->delete();
+
+            foreach ($request->categories as $catIndex => $categoryData) {
+                $category = $restaurant->categories()->create([
+                    'name' => $categoryData['name'],
+                    'display_order' => $catIndex,
+                    'active' => true,
+                ]);
+
+                foreach ($categoryData['items'] as $itemIndex => $itemData) {
+                    $category->items()->create([
+                        'name' => $itemData['name'],
+                        'description' => $itemData['description'] ?? null,
+                        'price' => $itemData['price'],
+                        'display_order' => $itemIndex,
+                        'available' => true,
+                    ]);
+                }
+            }
+            DB::commit();
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json(['error' => 'Failed to save menu'], 500);
+        }
+
+        return response()->json(['message' => 'Menu saved successfully', 'categories' => $restaurant->categories()->with('items')->get()]);
     }
 
     /**
@@ -53,7 +95,31 @@ class MenuController extends Controller
      */
     public function getPublicMenu($slug, $tableToken)
     {
-        // TODO: Implement getPublicMenu
-        return response()->json(['message' => 'Stubbed getPublicMenu'], 501);
+        $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
+        
+        // Verify table token
+        $table = $restaurant->tables()->where('qr_token', $tableToken)->firstOrFail();
+
+        $categories = $restaurant->categories()
+            ->where('active', true)
+            ->with(['items' => function ($query) {
+                $query->where('available', true)->orderBy('display_order');
+            }])
+            ->orderBy('display_order')
+            ->get();
+
+        return response()->json([
+            'restaurant' => [
+                'id' => $restaurant->id,
+                'name' => $restaurant->name,
+                'currency' => $restaurant->currency,
+            ],
+            'table' => [
+                'id' => $table->id,
+                'number' => $table->number,
+                'label' => $table->label,
+            ],
+            'categories' => $categories
+        ]);
     }
 }
