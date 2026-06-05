@@ -49,21 +49,47 @@ class StaffController extends Controller
 
     public function show(Staff $staff, Request $request)
     {
-        // TODO: Implement show
-        return response()->json(['message' => 'Stubbed show'], 501);
+        $restaurant = Restaurant::findOrFail($staff->restaurant_id);
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        return $staff;
     }
 
     public function update(Request $request, Staff $staff)
     {
-        // TODO: Implement update
-        return response()->json(['message' => 'Stubbed update'], 501);
+        $restaurant = Restaurant::findOrFail($staff->restaurant_id);
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $request->validate([
+            'name' => 'sometimes|string|max:255',
+            'email' => 'sometimes|string|email|max:255|unique:staff,email,' . $staff->id,
+            'password' => 'nullable|string|min:8',
+            'role' => ['sometimes', Rule::in(['chef', 'waiter', 'manager'])],
+            'active' => 'boolean',
+        ]);
+
+        $data = $request->only(['name', 'email', 'role', 'active']);
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        $staff->update($data);
+
+        return response()->json($staff);
     }
 
     public function destroy(Staff $staff, Request $request)
     {
-        // TODO: Implement destroy
-        return response()->json(['message' => 'Stubbed destroy'], 501);
+        $restaurant = Restaurant::findOrFail($staff->restaurant_id);
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $staff->delete();
+        return response()->json(null, 204);
     }
 }
-
-// Optimized at 2026-04-07 14:55:12
