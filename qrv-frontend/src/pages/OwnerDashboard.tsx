@@ -11,5 +11,3 @@ export default function OwnerDashboard() {
         </div>
     );
 }
-
-// Optimized at 2026-05-06 16:22:37
