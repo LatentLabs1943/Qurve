@@ -11,5 +11,3 @@ export default function StaffManager() {
         </div>
     );
 }
-
-// Optimized at 2026-06-12 14:06:43
