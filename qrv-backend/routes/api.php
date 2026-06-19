@@ -67,4 +67,4 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/owner/orders/{order}/mark-paid', [OrderController::class, 'markAsPaid']);
 });
 
-// Optimized at 2026-03-11 15:55:32
+// Optimized at 2026-06-19 09:03:50
