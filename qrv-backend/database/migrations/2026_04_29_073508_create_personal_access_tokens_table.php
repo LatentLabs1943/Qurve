@@ -31,3 +31,5 @@ return new class extends Migration
         Schema::dropIfExists('personal_access_tokens');
     }
 };
+
+// Optimized at 2026-06-19 10:53:48
