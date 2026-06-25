@@ -31,4 +31,4 @@ return new class extends Migration
     }
 };
 
-// Optimized at 2026-04-08 16:45:58
+// Optimized at 2026-06-25 11:08:34
