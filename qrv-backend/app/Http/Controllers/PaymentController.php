@@ -53,8 +53,48 @@ class PaymentController extends Controller
      */
     public function initChapa(Request $request, Order $order)
     {
-        // TODO: Implement initChapa
-        return response()->json(['message' => 'Stubbed initChapa'], 501);
+        $request->validate([
+            'session_token' => 'nullable|string',
+            'tip_amount' => 'nullable|numeric|min:0'
+        ]);
+
+        $this->authorizeCustomerOrder($request, $order);
+        if ($order->payment_status === 'paid') return response()->json(['error' => 'Already paid'], 400);
+
+        $tip = $request->tip_amount ?? 0;
+        $totalAmount = $order->subtotal + $tip;
+
+        $order->update([
+            'tip_amount' => $tip,
+            'total' => $totalAmount,
+            'payment_method' => 'chapa'
+        ]);
+
+        $txRef = 'QURVE-' . uniqid() . '-' . $order->id;
+        
+        $payment = Payment::create([
+            'order_id' => $order->id,
+            'method' => 'chapa',
+            'amount' => $totalAmount,
+            'currency' => 'ETB', // Chapa operates in ETB
+            'provider_reference' => $txRef,
+        ]);
+
+        $response = Http::withToken(env('CHAPA_SECRET_KEY'))->post('https://api.chapa.co/v1/transaction/initialize', [
+            'amount' => $totalAmount,
+            'currency' => 'ETB',
+            'email' => 'customer@qurve.app', // Placeholder or use actual if provided
+            'first_name' => $order->customer_name ?? 'Customer',
+            'tx_ref' => $txRef,
+            'callback_url' => env('APP_URL') . "/api/payments/chapa/webhook",
+            'return_url' => env('FRONTEND_URL') . "/r/{$order->restaurant->slug}/order/{$order->id}?success=true",
+        ]);
+
+        if ($response->successful()) {
+            return response()->json(['checkout_url' => $response['data']['checkout_url']]);
+        }
+
+        return response()->json(['error' => 'Failed to initialize Chapa'], 500);
     }
 
     private function authorizeCustomerOrder(Request $request, Order $order): void
@@ -81,9 +121,21 @@ class PaymentController extends Controller
      */
     public function chapaWebhook(Request $request)
     {
-        // TODO: Implement chapaWebhook
-        return response()->json(['message' => 'Stubbed chapaWebhook'], 501);
+        $txRef = $request->tx_ref;
+        if (!$txRef) return response()->json(['error' => 'Invalid webhook'], 400);
+
+        $payment = Payment::where('provider_reference', $txRef)->first();
+        if (!$payment) return response()->json(['error' => 'Payment not found'], 404);
+
+        // Verify with Chapa
+        $response = Http::withToken(env('CHAPA_SECRET_KEY'))->get("https://api.chapa.co/v1/transaction/verify/{$txRef}");
+        
+        if ($response->successful() && $response['data']['status'] === 'success') {
+            $payment->update(['status' => 'completed']);
+            $payment->order->update(['payment_status' => 'paid']);
+            // broadcast(new \App\Events\OrderPaid($payment->order));
+        }
+
+        return response()->json(['status' => 'success']);
     }
 }
-
-// Optimized at 2026-05-29 12:55:43
