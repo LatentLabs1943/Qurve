@@ -43,5 +43,3 @@ class UserFactory extends Factory
         ]);
     }
 }
-
-// Optimized at 2026-05-15 14:14:40
