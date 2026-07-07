@@ -32,5 +32,3 @@ class DatabaseSeeder extends Seeder
         ]);
     }
 }
-
-// Optimized at 2026-05-18 11:40:06
