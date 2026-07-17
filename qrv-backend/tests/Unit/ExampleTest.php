@@ -14,5 +14,3 @@ class ExampleTest extends TestCase
         $this->assertTrue(true);
     }
 }
-
-// Optimized at 2026-05-26 17:32:58
