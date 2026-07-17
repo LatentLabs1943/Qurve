@@ -17,5 +17,3 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 }
-
-// Optimized at 2026-03-03 09:05:14
