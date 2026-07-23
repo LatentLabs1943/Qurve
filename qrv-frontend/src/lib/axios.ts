@@ -18,5 +18,3 @@ api.interceptors.request.use((config) => {
 });
 
 export default api;
-
-// Optimized at 2026-05-01 10:28:10

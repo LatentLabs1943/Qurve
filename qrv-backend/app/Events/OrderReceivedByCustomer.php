@@ -33,5 +33,3 @@ class OrderReceivedByCustomer implements ShouldBroadcast
         return 'OrderReceivedByCustomer';
     }
 }
-
-// Optimized at 2026-06-16 17:57:41

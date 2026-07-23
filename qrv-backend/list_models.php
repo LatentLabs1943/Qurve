@@ -12,5 +12,3 @@ if ($response->successful()) {
 } else {
     echo "Error: " . $response->body();
 }
-
-// Refactor modification 998

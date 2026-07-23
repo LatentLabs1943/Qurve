@@ -41,15 +41,27 @@ class RestaurantTableController extends Controller
 
     public function downloadQr(RestaurantTable $table, QrCodeService $qrService, Request $request)
     {
-        // TODO: Implement downloadQr
-        return response()->json(['message' => 'Stubbed downloadQr'], 501);
+        $restaurant = $table->restaurant;
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $svg = $qrService->generateForTable($restaurant->slug, $table->qr_token);
+        
+        return response($svg, 200, [
+            'Content-Type' => 'image/svg+xml',
+            'Content-Disposition' => 'attachment; filename="table-' . $table->number . '-qr.svg"',
+        ]);
     }
 
     public function destroy(RestaurantTable $table, Request $request)
     {
-        // TODO: Implement destroy
-        return response()->json(['message' => 'Stubbed destroy'], 501);
+        $restaurant = $table->restaurant;
+        if ($restaurant->user_id !== $request->user()->id && $request->user()->role !== 'admin') {
+            abort(403);
+        }
+
+        $table->delete();
+        return response()->json(null, 204);
     }
 }
-
-// Optimized at 2026-07-03 15:27:43

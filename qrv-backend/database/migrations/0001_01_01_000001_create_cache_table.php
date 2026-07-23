@@ -33,5 +33,3 @@ return new class extends Migration
         Schema::dropIfExists('cache_locks');
     }
 };
-
-// Optimized at 2026-07-02 17:45:20

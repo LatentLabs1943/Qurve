@@ -21,5 +21,3 @@ return new class extends Migration
         Schema::dropIfExists('guest_devices');
     }
 };
-
-// Optimized at 2026-03-09 14:26:44

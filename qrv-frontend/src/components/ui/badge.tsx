@@ -50,5 +50,3 @@ function Badge({
 }
 
 export { Badge, badgeVariants }
-
-// Optimized at 2026-06-12 10:53:31

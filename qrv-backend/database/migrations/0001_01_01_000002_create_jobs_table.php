@@ -55,5 +55,3 @@ return new class extends Migration
         Schema::dropIfExists('failed_jobs');
     }
 };
-
-// Optimized at 2026-03-26 16:30:15

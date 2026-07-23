@@ -24,5 +24,3 @@ return new class extends Migration
         Schema::dropIfExists('restaurant_tables');
     }
 };
-
-// Optimized at 2026-06-30 17:37:06

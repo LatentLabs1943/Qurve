@@ -135,5 +135,3 @@ return new class extends Migration
         Schema::dropIfExists($tableNames['permissions']);
     }
 };
-
-// Optimized at 2026-06-04 15:07:08

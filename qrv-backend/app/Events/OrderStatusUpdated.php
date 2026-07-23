@@ -31,5 +31,3 @@ class OrderStatusUpdated implements ShouldBroadcast
         ];
     }
 }
-
-// Optimized at 2026-04-21 10:54:21
