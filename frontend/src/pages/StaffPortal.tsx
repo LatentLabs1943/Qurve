@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Loader2, ChefHat, LogOut, CheckCircle2, Clock, Lock, X, Bell } from 'lucide-react';
 import api from '@/lib/axios';
-import echo from '@/lib/echo';
+import { createEcho } from '@/lib/echo';
 import { useAuthStore } from '@/store/authStore';
 import { useNavigate } from 'react-router-dom';
 
@@ -51,8 +51,10 @@ export default function StaffPortal() {
 
   useEffect(() => {
     fetchOrders();
+    const refresh = setInterval(fetchOrders, 10000);
+    const echo = createEcho();
 
-    if (!user?.restaurant_id) return;
+    if (!user?.restaurant_id || !echo) return () => clearInterval(refresh);
 
     // Join the restaurant-specific private channel
     const channel = echo.private(`restaurant.${user.restaurant_id}.orders`);
@@ -81,7 +83,9 @@ export default function StaffPortal() {
     });
 
     return () => {
+      clearInterval(refresh);
       echo.leave(`restaurant.${user.restaurant_id}.orders`);
+      echo.disconnect();
     };
   }, [user?.restaurant_id]);
 
