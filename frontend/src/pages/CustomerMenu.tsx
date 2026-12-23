@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Minus, CreditCard, Wallet, CheckCircle2, Loader2, ArrowLeft, ShoppingBag, Receipt, Utensils, ListOrdered, ChevronRight } from 'lucide-react';
+import { Plus, Minus, Wallet, CheckCircle2, Loader2, ArrowLeft, ShoppingBag, Receipt, Utensils, ListOrdered, ChevronRight } from 'lucide-react';
 import api from '@/lib/axios';
 
 interface MenuItem {
@@ -203,32 +203,6 @@ export default function CustomerMenu() {
     }
   };
 
-  const handleStripePay = async () => {
-    if (!orderSession) return;
-    try {
-        const res = await api.post(`/orders/${orderSession.order_id}/pay/stripe`, {
-            tip_amount: 0 
-        });
-        alert(`Stripe Client Secret received: ${res.data.client_secret}. (Stripe Elements UI would render here)`);
-        setOrderStatus((prev: any) => ({...prev, payment_status: 'paid'}));
-        fetchMyOrders();
-    } catch (err) {
-        alert("Payment initialization failed.");
-    }
-  };
-
-  const handleChapaPay = async () => {
-    if (!orderSession) return;
-    try {
-        const res = await api.post(`/orders/${orderSession.order_id}/pay/chapa`, {
-            tip_amount: 0
-        });
-        window.location.href = res.data.checkout_url;
-    } catch (err) {
-        alert("Chapa initialization failed.");
-    }
-  };
-
   const removeOrderFromList = (orderId: number) => {
     setMyOrders(prev => prev.filter(order => order.id !== orderId));
   };
@@ -349,7 +323,7 @@ export default function CustomerMenu() {
             </h2>
             <p className="text-zinc-400">
               {isUnpaid 
-                ? 'Enjoy your meal! Please complete your payment below to finish the session.' 
+                ? 'Enjoy your meal! Please pay the restaurant staff to finish this order.' 
                 : 'Thank you for dining with us! We hope you enjoyed your meal.'}
             </p>
           </div>
@@ -362,23 +336,7 @@ export default function CustomerMenu() {
           </div>
 
           {isUnpaid && (
-            <div className="space-y-3">
-              <button 
-                className="w-full flex items-center justify-center gap-3 bg-[#635BFF] text-white py-4 font-bold rounded-2xl shadow-lg" 
-                onClick={handleStripePay}
-              >
-                <CreditCard className="w-5 h-5" /> Pay with Card
-              </button>
-              <button 
-                className="w-full flex items-center justify-center gap-3 bg-[#75B252] text-white py-4 font-bold rounded-2xl shadow-lg" 
-                onClick={handleChapaPay}
-              >
-                <Wallet className="w-5 h-5" /> Pay with Telebirr
-              </button>
-              <p className="text-zinc-500 text-xs mt-4">
-                You can also pay with cash to our staff.
-              </p>
-            </div>
+            <p className="text-zinc-400 text-sm">Please pay at the counter. Staff will mark the order paid when they receive your cash.</p>
           )}
 
           <button
@@ -495,24 +453,8 @@ export default function CustomerMenu() {
 
                 {orderStatus.payment_status === 'unpaid' && (
                     <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-[2rem] p-6 shadow-2xl animate-in slide-in-from-bottom-8 duration-500">
-                        <h2 className="font-bold text-lg text-white mb-4">Complete Payment</h2>
-                        <div className="space-y-3">
-                            <button 
-                                className="w-full flex items-center justify-center gap-3 bg-[#635BFF] hover:bg-[#5249e5] text-white py-5 text-lg font-bold rounded-2xl shadow-[0_10px_30px_rgba(99,91,255,0.3)] transition-all hover:-translate-y-1" 
-                                onClick={handleStripePay}
-                            >
-                                <CreditCard className="w-6 h-6" /> Pay with Card
-                            </button>
-                            <button 
-                                className="w-full flex items-center justify-center gap-3 bg-[#75B252] hover:bg-[#60993e] text-white py-5 text-lg font-bold rounded-2xl shadow-[0_10px_30px_rgba(117,178,82,0.3)] transition-all hover:-translate-y-1" 
-                                onClick={handleChapaPay}
-                            >
-                                <Wallet className="w-6 h-6" /> Pay with Telebirr
-                            </button>
-                        </div>
-                        <p className="text-center text-zinc-500 text-xs mt-4">
-                            Your order has already been sent to the kitchen.
-                        </p>
+                        <h2 className="font-bold text-lg text-white mb-4">Pay at the counter</h2>
+                        <p className="text-zinc-400 text-sm">Your order has been sent to the kitchen. Please pay the restaurant staff in cash; they will confirm it here.</p>
                     </div>
                 )}
 
