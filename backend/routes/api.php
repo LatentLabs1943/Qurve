@@ -36,33 +36,30 @@ Route::post('/orders/{order}/pay/chapa', [\App\Http\Controllers\PaymentControlle
 Route::post('/payments/chapa/webhook', [\App\Http\Controllers\PaymentController::class, 'chapaWebhook']);
 
 // Protected Routes (Sanctum)
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureActiveStaff::class])->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
 
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Owner Subscriptions
-    Route::post('/owner/subscribe', [\App\Http\Controllers\SubscriptionController::class, 'createCheckoutSession']);
-
-    // Admin/Owner Routes
-    Route::apiResource('restaurants', RestaurantController::class);
-    Route::post('/menu/extract', [MenuController::class, 'extractFromImage']);
-    Route::post('/menu/bulk-save', [MenuController::class, 'bulkSave']);
-    Route::apiResource('staff', StaffController::class);
-    
-    // Tables & QR Codes
-    Route::apiResource('tables', \App\Http\Controllers\RestaurantTableController::class)->except(['show', 'update']);
-    Route::get('/tables/{table}/qr', [\App\Http\Controllers\RestaurantTableController::class, 'downloadQr']);
+    Route::middleware(\App\Http\Middleware\EnsureOwner::class)->group(function () {
+        Route::post('/owner/subscribe', [\App\Http\Controllers\SubscriptionController::class, 'createCheckoutSession']);
+        Route::apiResource('restaurants', RestaurantController::class);
+        Route::post('/menu/extract', [MenuController::class, 'extractFromImage']);
+        Route::post('/menu/bulk-save', [MenuController::class, 'bulkSave']);
+        Route::apiResource('staff', StaffController::class);
+        Route::apiResource('tables', \App\Http\Controllers\RestaurantTableController::class)->except(['show', 'update']);
+        Route::get('/tables/{table}/qr', [\App\Http\Controllers\RestaurantTableController::class, 'downloadQr']);
+        Route::get('/owner/stats', [OrderController::class, 'ownerStats']);
+        Route::get('/owner/orders', [OrderController::class, 'ownerOrders']);
+    });
 
     // Staff/Owner Routes (Order Management)
     Route::get('/orders', [OrderController::class, 'index']);
     Route::patch('/orders/{order}', [OrderController::class, 'updateStatus']);
     Route::patch('/orders/{order}/items/{item}', [OrderController::class, 'updateItemStatus']);
 
-    // Owner Dashboard — Stats & History
-    Route::get('/owner/stats', [OrderController::class, 'ownerStats']);
-    Route::get('/owner/orders', [OrderController::class, 'ownerOrders']);
+    // Owners and restaurant staff may record cash received for their own orders.
     Route::post('/owner/orders/{order}/mark-paid', [OrderController::class, 'markAsPaid']);
 });
