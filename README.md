@@ -10,7 +10,7 @@ Qurve is a restaurant ordering prototype with a Laravel API and a React/TypeScri
 | Ordering | Table-scoped guest orders, item snapshots, staff queue, customer and staff polling | Complete role-specific workflows and a connected hosted journey |
 | Realtime | Reverb events and private staff channels | Configure and verify hosted WebSockets; the free demo polls until then |
 | Payments | Staff-confirmed cash settlement | Implement Polar checkout with verified callbacks; prototype Stripe/Chapa routes are disabled |
-| Operations | SQLite local setup, Docker API image, Netlify static frontend config | Verify the live deployment, backups, and monitoring |
+| Operations | SQLite local setup, combined Docker image, optional Netlify static config | Verify the live deployment, backups, and monitoring |
 
 The backend uses Laravel 13 and PHP 8.3+; the frontend uses React 19, TypeScript, Vite 8, and Tailwind CSS 4. Menu extraction returns a clear unavailable response without a Gemini key. Do not add live AI or payment credentials yet.
 
@@ -61,8 +61,8 @@ The feature tests cover restaurant isolation for public menu items, order operat
 
 ## Free demo deployment
 
-- `backend/Dockerfile` runs Laravel on Render Free. Set `APP_KEY`, `APP_URL`, `DB_URL`, `FRONTEND_URL`, and `SESSION_SECURE_COOKIE=true` in the service environment. Use a dedicated Neon Free PostgreSQL project and never commit its connection URL. The start script applies migrations before accepting traffic. The container filesystem is temporary.
-- `frontend/netlify.toml` builds the React app on Netlify Free and proxies `/api/*` to the Render service, keeping guest cookies on the frontend's origin. The API proxy target must match the actual Render service URL. Netlify's site base directory is `frontend`.
+- The root `Dockerfile` builds React and Laravel into one Render Free service. Set `APP_KEY`, `APP_URL`, `DB_URL`, `FRONTEND_URL`, and `SESSION_SECURE_COOKIE=true` in the service environment. Use a dedicated Neon Free PostgreSQL project and never commit its connection URL. The start script applies migrations before accepting traffic. The container filesystem is temporary.
+- `frontend/netlify.toml` is an optional separate frontend configuration. It proxies `/api/*` to Render to keep guest cookies on the frontend's origin. Configure the Netlify site base directory as `frontend` and verify the proxy target before switching traffic to it.
 - `scripts/configure-hosting.ps1` accepts the direct Neon URL in a hidden prompt and stores it with a generated Laravel key in the ignored `.qurve-hosting.xml` file, encrypted to the current Windows account.
 - Leave AI, Stripe, Chapa, and Reverb credentials unset in the free demo. Staff and customers poll for order updates. Cash collection is confirmed by staff. Online billing requires a separately verified Polar implementation.
 
