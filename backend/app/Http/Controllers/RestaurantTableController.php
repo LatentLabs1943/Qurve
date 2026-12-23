@@ -34,9 +34,9 @@ class RestaurantTableController extends Controller
             abort(403);
         }
 
-        $table = $restaurant->tables()->create($request->all());
+        $table = $restaurant->tables()->create($request->only(['number', 'label']));
 
-        return response()->json($table, 201);
+        return response()->json($table->refresh(), 201);
     }
 
     public function downloadQr(RestaurantTable $table, QrCodeService $qrService, Request $request)

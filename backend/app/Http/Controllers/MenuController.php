@@ -95,10 +95,10 @@ class MenuController extends Controller
      */
     public function getPublicMenu($slug, $tableToken)
     {
-        $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
+        $restaurant = Restaurant::where('slug', $slug)->where('active', true)->firstOrFail();
         
         // Verify table token
-        $table = $restaurant->tables()->where('qr_token', $tableToken)->firstOrFail();
+        $table = $restaurant->tables()->where('qr_token', $tableToken)->where('active', true)->firstOrFail();
 
         $categories = $restaurant->categories()
             ->where('active', true)
