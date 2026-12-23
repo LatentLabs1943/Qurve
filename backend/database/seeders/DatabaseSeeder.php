@@ -15,18 +15,28 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Demo credentials must be chosen locally; never publish a known owner password.
+        if (! app()->environment('local')) {
+            return;
+        }
 
-        $admin = User::create([
-            'name' => 'Super Admin',
-            'email' => 'admin@qurve.com',
-            'password' => \Illuminate\Support\Facades\Hash::make('password'),
+        $email = env('QURVE_DEMO_OWNER_EMAIL');
+        $password = env('QURVE_DEMO_OWNER_PASSWORD');
+        if (! $email || ! $password) {
+            return;
+        }
+        if (strlen($password) < 12) {
+            throw new \InvalidArgumentException('QURVE_DEMO_OWNER_PASSWORD must contain at least 12 characters.');
+        }
+
+        $owner = User::firstOrCreate(['email' => $email], [
+            'name' => 'Demo Owner',
+            'password' => \Illuminate\Support\Facades\Hash::make($password),
         ]);
 
-        \App\Models\Restaurant::create([
-            'user_id' => $admin->id,
+        \App\Models\Restaurant::firstOrCreate(['slug' => 'qurve-diner'], [
+            'user_id' => $owner->id,
             'name' => 'The Great Qurve Diner',
-            'slug' => 'qurve-diner',
             'description' => 'A demo restaurant for testing.',
             'currency' => 'USD',
         ]);
