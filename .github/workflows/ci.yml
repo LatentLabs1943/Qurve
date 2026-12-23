@@ -42,3 +42,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --file Dockerfile .
+
+  postgres-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: qurve_test
+          POSTGRES_USER: qurve
+          POSTGRES_PASSWORD: qurve_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qurve -d qurve_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: qurve_test
+      DB_USERNAME: qurve
+      DB_PASSWORD: qurve_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, mbstring, pdo_pgsql, xml, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: php artisan migrate:fresh --force

@@ -8,6 +8,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // This filename now reflects dependency order. Existing databases may
+        // already have the table under the original migration filename.
+        if (Schema::hasTable('menu_items')) {
+            return;
+        }
+
         Schema::create('menu_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('category_id')->constrained('menu_categories')->cascadeOnDelete();

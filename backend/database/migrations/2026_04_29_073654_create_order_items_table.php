@@ -8,6 +8,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // This filename now reflects dependency order. Existing databases may
+        // already have the table under the original migration filename.
+        if (Schema::hasTable('order_items')) {
+            return;
+        }
+
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('order_id')->constrained()->cascadeOnDelete();
