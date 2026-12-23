@@ -13,20 +13,26 @@ use Illuminate\Support\Facades\Broadcast;
 |
 */
 
-// Private channel for a specific order. The customer listening must have
-// the matching session_token in the database.
+// Only operators of this order's restaurant can join. Anonymous customers
+// use the table-scoped polling endpoint until capability auth is implemented.
 Broadcast::channel('orders.{orderId}', function ($user, $orderId) {
-    // For customers, the "user" context isn't an authenticated user.
-    // Instead we will verify their session_token manually when they try to join.
-    // However, for staff, they might need to listen to order updates.
-    // Let's allow staff of the restaurant to listen to the order.
-    return true; // We'll refine this later for security
-});
+    $order = \App\Models\Order::find($orderId);
+    if (! $order) {
+        return false;
+    }
+
+    if ($user instanceof \App\Models\Staff) {
+        return $user->active && (int) $user->restaurant_id === (int) $order->restaurant_id;
+    }
+
+    return $user instanceof \App\Models\User
+        && \App\Models\Restaurant::whereKey($order->restaurant_id)->where('user_id', $user->id)->exists();
+}, ['guards' => ['sanctum']]);
 
 // Staff channel for live order queue updates
 Broadcast::channel('restaurant.{restaurantId}.orders', function ($user, $restaurantId) {
     if ($user instanceof \App\Models\Staff) {
-        return (int) $user->restaurant_id === (int) $restaurantId;
+        return $user->active && (int) $user->restaurant_id === (int) $restaurantId;
     }
     
     if ($user instanceof \App\Models\User) {

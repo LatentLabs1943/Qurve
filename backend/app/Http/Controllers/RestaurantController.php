@@ -58,7 +58,7 @@ class RestaurantController extends Controller
             abort(403);
         }
 
-        $request->validate([
+        $data = $request->validate([
             'name' => 'sometimes|string|max:255',
             'slug' => 'sometimes|string|max:255|unique:restaurants,slug,' . $restaurant->id,
             'description' => 'nullable|string',
@@ -66,7 +66,7 @@ class RestaurantController extends Controller
             'phone' => 'nullable|string',
         ]);
 
-        $restaurant->update($request->all());
+        $restaurant->update($data);
 
         return response()->json($restaurant);
     }

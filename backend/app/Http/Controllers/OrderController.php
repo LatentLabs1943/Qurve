@@ -7,9 +7,12 @@ use App\Models\Order;
 use App\Models\Restaurant;
 use App\Models\RestaurantTable;
 use App\Models\MenuItem;
+use App\Models\Staff;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -79,12 +82,15 @@ class OrderController extends Controller
      */
     public function markAsPaid(Request $request, Order $order)
     {
-        $restaurantId = Restaurant::where('user_id', $request->user()->id)->value('id');
-        if ($order->restaurant_id !== $restaurantId) abort(403);
+        $this->authorizeOrderOperator($request, $order);
+        $request->validate(['payment_method' => 'sometimes|in:cash']);
+        if ($order->payment_status === 'paid') {
+            return response()->json(['error' => 'Order is already paid.'], 409);
+        }
 
         $order->update([
             'payment_status' => 'paid',
-            'payment_method' => $request->input('payment_method', 'cash'),
+            'payment_method' => 'cash',
         ]);
 
         broadcast(new \App\Events\OrderStatusUpdated($order->load('items.menuItem')));
@@ -99,15 +105,25 @@ class OrderController extends Controller
     {
         $request->validate([
             'customer_name' => 'nullable|string|max:100',
-            'items' => 'required|array|min:1',
+            'items' => 'required|array|min:1|max:30',
             'items.*.menu_item_id' => 'required|exists:menu_items,id',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.special_note' => 'nullable|string',
-            'notes' => 'nullable|string',
+            'items.*.quantity' => 'required|integer|min:1|max:50',
+            'items.*.special_note' => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
-        $restaurant = Restaurant::where('slug', $slug)->firstOrFail();
-        $table = $restaurant->tables()->where('qr_token', $tableToken)->firstOrFail();
+        $restaurant = Restaurant::where('slug', $slug)->where('active', true)->firstOrFail();
+        $table = $restaurant->tables()->where('qr_token', $tableToken)->where('active', true)->firstOrFail();
+        $itemIds = collect($request->input('items'))->pluck('menu_item_id')->unique();
+        $menuItems = MenuItem::whereIn('id', $itemIds)
+            ->where('available', true)
+            ->whereHas('category', fn ($query) => $query->where('restaurant_id', $restaurant->id)->where('active', true))
+            ->get()
+            ->keyBy('id');
+
+        if ($menuItems->count() !== $itemIds->count()) {
+            throw ValidationException::withMessages(['items' => ['One or more items are unavailable for this restaurant.']]);
+        }
         [$guestDevice, $guestDeviceToken] = $this->resolveGuestDevice($request);
 
         $sessionToken = (string) Str::uuid();
@@ -129,7 +145,7 @@ class OrderController extends Controller
             ]);
 
             foreach ($request->items as $itemData) {
-                $menuItem = MenuItem::findOrFail($itemData['menu_item_id']);
+                $menuItem = $menuItems[$itemData['menu_item_id']];
                 
                 $lineTotal = $menuItem->price * $itemData['quantity'];
                 $subtotal += $lineTotal;
@@ -315,18 +331,16 @@ class OrderController extends Controller
      */
     public function index(Request $request)
     {
-        // For brevity, assuming the user is owner and looking at their first restaurant
-        $restaurantId = Restaurant::where('user_id', $request->user()->id)->value('id');
-        
-        // Staff logic would look up the staff's restaurant_id
-        if ($request->user() instanceof \App\Models\Staff) {
-            $restaurantId = $request->user()->restaurant_id;
+        $user = $request->user();
+        if ($user instanceof Staff) {
+            $query = Order::where('restaurant_id', $user->restaurant_id);
+        } elseif ($user instanceof User) {
+            $query = Order::whereHas('restaurant', fn ($restaurant) => $restaurant->where('user_id', $user->id));
+        } else {
+            abort(403);
         }
 
-        return Order::where('restaurant_id', $restaurantId)
-                    ->with(['table', 'items.menuItem'])
-                    ->orderBy('created_at', 'desc')
-                    ->get();
+        return $query->with(['table', 'items.menuItem'])->orderBy('created_at', 'desc')->get();
     }
 
     /**
@@ -334,6 +348,7 @@ class OrderController extends Controller
      */
     public function updateStatus(Request $request, Order $order)
     {
+        $this->authorizeOrderOperator($request, $order);
         $request->validate([
             'status' => 'required|in:placed,in_progress,ready,delivered,cancelled'
         ]);
@@ -441,6 +456,7 @@ class OrderController extends Controller
      */
     public function updateItemStatus(Request $request, Order $order, \App\Models\OrderItem $item)
     {
+        $this->authorizeOrderOperator($request, $order);
         $request->validate([
             'status' => 'required|in:pending,preparing,done'
         ]);
@@ -455,5 +471,18 @@ class OrderController extends Controller
         broadcast(new \App\Events\OrderStatusUpdated($order->load('items.menuItem')));
 
         return response()->json($item);
+    }
+
+    private function authorizeOrderOperator(Request $request, Order $order): void
+    {
+        $user = $request->user();
+        if ($user instanceof Staff && $user->active && (int) $user->restaurant_id === (int) $order->restaurant_id) {
+            return;
+        }
+        if ($user instanceof User && Restaurant::whereKey($order->restaurant_id)->where('user_id', $user->id)->exists()) {
+            return;
+        }
+
+        abort(403);
     }
 }

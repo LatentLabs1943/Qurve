@@ -4,7 +4,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Plus, Minus, CreditCard, Wallet, CheckCircle2, Loader2, ArrowLeft, ShoppingBag, Receipt, Utensils, ListOrdered, ChevronRight } from 'lucide-react';
 import api from '@/lib/axios';
-import echo from '@/lib/echo';
 
 interface MenuItem {
   id: number;
@@ -111,20 +110,14 @@ export default function CustomerMenu() {
   useEffect(() => {
     if (!orderSession?.order_id) return;
     
-    // 1. Listen for instant updates on THIS specific order
-    const channel = echo.channel(`orders.${orderSession.order_id}`);
-    channel.listen('OrderStatusUpdated', (e: any) => {
-        setOrderStatus(e.order);
-        fetchMyOrders();
-    });
-
-    // 2. Poll every 10 seconds to keep the Queue Position updated
+    // Anonymous guests cannot join the private order broadcast channel.
+    // Keep the cookie-scoped table status request as the source of truth.
     const interval = setInterval(() => {
         fetchOrderStatus(orderSession);
+        fetchMyOrders();
     }, 10000);
 
     return () => {
-        channel.stopListening('OrderStatusUpdated');
         clearInterval(interval);
     };
   }, [orderSession?.order_id, fetchMyOrders]);

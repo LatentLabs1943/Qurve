@@ -1,5 +1,6 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
+import { apiBaseUrl } from './apiBaseUrl';
 
 declare global {
     interface Window {
@@ -21,7 +22,7 @@ const echo = new Echo({
     enabledTransports: ['ws', 'wss'],
     
     // Crucial for decoupled setup: Point to API for private channel auth
-    authEndpoint: `${import.meta.env.VITE_API_URL}/broadcasting/auth`,
+    authEndpoint: `${apiBaseUrl}/broadcasting/auth`,
     auth: {
         headers: {
             Authorization: `Bearer ${localStorage.getItem('token')}`,
