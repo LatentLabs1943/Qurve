@@ -5,6 +5,7 @@ import OwnerDashboard from './pages/OwnerDashboard';
 import CustomerMenu from './pages/CustomerMenu';
 import StaffPortal from './pages/StaffPortal';
 import StaffLogin from './pages/StaffLogin';
+import LandingPage from './pages/LandingPage';
 import OwnerSignup from './pages/OwnerSignup';
 import RestaurantOnboarding from './pages/RestaurantOnboarding';
 
@@ -48,7 +49,7 @@ function App() {
             </ProtectedRoute>
           } />
           
-          <Route path="/" element={<Navigate to="/admin/login" replace />} />
+          <Route path="/" element={<LandingPage />} />
         </Routes>
       </div>
     </BrowserRouter>
