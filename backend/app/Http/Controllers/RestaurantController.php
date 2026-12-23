@@ -21,10 +21,10 @@ class RestaurantController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'slug' => 'required|string|max:255|unique:restaurants',
-            'description' => 'nullable|string',
-            'address' => 'nullable|string',
-            'phone' => 'nullable|string',
+            'slug' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'unique:restaurants'],
+            'description' => 'nullable|string|max:500',
+            'address' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:40',
         ]);
 
         $restaurant = Restaurant::create([
@@ -60,10 +60,10 @@ class RestaurantController extends Controller
 
         $data = $request->validate([
             'name' => 'sometimes|string|max:255',
-            'slug' => 'sometimes|string|max:255|unique:restaurants,slug,' . $restaurant->id,
-            'description' => 'nullable|string',
-            'address' => 'nullable|string',
-            'phone' => 'nullable|string',
+            'slug' => ['sometimes', 'string', 'max:80', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', 'unique:restaurants,slug,'.$restaurant->id],
+            'description' => 'nullable|string|max:500',
+            'address' => 'nullable|string|max:255',
+            'phone' => 'nullable|string|max:40',
         ]);
 
         $restaurant->update($data);
