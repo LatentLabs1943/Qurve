@@ -1,7 +1,8 @@
 import axios from 'axios';
+import { apiBaseUrl } from './apiBaseUrl';
 
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL + '/api',
+    baseURL: apiBaseUrl,
     withCredentials: true,
     headers: {
         Accept: 'application/json',
