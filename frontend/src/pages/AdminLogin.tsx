@@ -25,8 +25,6 @@ export default function AdminLogin() {
       // We also need the restaurant ID. A user might have many, but let's fetch the first one.
       const authData = res.data;
       
-      setAuth(authData.token, authData.user, authData.role);
-      
       // Fetch restaurant
       const restRes = await api.get('/restaurants', {
         headers: { Authorization: `Bearer ${authData.token}` }
@@ -36,6 +34,7 @@ export default function AdminLogin() {
         setAuth(authData.token, authData.user, authData.role, restRes.data[0].id);
         navigate('/dashboard');
       } else {
+        setAuth(authData.token, authData.user, authData.role);
         navigate('/onboarding');
       }
     } catch (err: any) {
