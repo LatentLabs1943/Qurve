@@ -6,13 +6,13 @@ Qurve is a restaurant ordering prototype with a Laravel API and a React/TypeScri
 
 | Area | Implemented | Still needed before real use |
 | --- | --- | --- |
-| Menu and tables | Owner CRUD, image-to-menu draft route, QR links | Review AI output and harden the Gemini error path before supplying a key |
-| Ordering | Table-scoped guest orders, item snapshots, staff queue, status polling | Complete role-specific workflows, order-state rules, and a connected hosted journey |
-| Realtime | Reverb events and private staff channels | Verify browser auth after login and hosted reconnection; anonymous guests currently poll |
-| Payments | Stripe/Chapa prototype endpoints | Replace unfinished checkout flows and add verified callbacks, reconciliation, and provider eligibility checks; do not use them for real charges |
-| Operations | SQLite local setup | Deployment, backups, monitoring, and production configuration |
+| Menu and tables | Owner CRUD, image-to-menu draft route, QR links | Validate the AI flow before providing a production key |
+| Ordering | Table-scoped guest orders, item snapshots, staff queue, customer and staff polling | Complete role-specific workflows and a connected hosted journey |
+| Realtime | Reverb events and private staff channels | Configure and verify hosted WebSockets; the free demo polls until then |
+| Payments | Staff-confirmed cash settlement | Implement Polar checkout with verified callbacks; prototype Stripe/Chapa routes are disabled |
+| Operations | SQLite local setup, Docker API image, Netlify static frontend config | Verify the live deployment, backups, and monitoring |
 
-The backend currently uses Laravel 13 and PHP 8.3+; the frontend uses React 19, TypeScript, Vite 8, and Tailwind CSS 4. The AI extractor calls a Gemini endpoint when configured, but it has not been validated as a safe production integration. Do not add live AI or payment credentials yet.
+The backend uses Laravel 13 and PHP 8.3+; the frontend uses React 19, TypeScript, Vite 8, and Tailwind CSS 4. Menu extraction returns a clear unavailable response without a Gemini key. Do not add live AI or payment credentials yet.
 
 ## Local setup
 
@@ -58,6 +58,13 @@ npm run build
 ~~~
 
 The feature tests cover restaurant isolation for public menu items, order operations, owner management routes, broadcast channel callbacks, cash-payment labels, QR token generation, and safe default seeding. The customer and staff interfaces still need a full connected browser test before release.
+
+## Free demo deployment
+
+- `backend/Dockerfile` runs Laravel on Render Free. Set `APP_KEY`, `APP_URL`, `DB_URL`, `FRONTEND_URL`, and `SESSION_SECURE_COOKIE=true` in the service environment. Use a dedicated Neon Free PostgreSQL project and never commit its connection URL. The start script applies migrations before accepting traffic. The container filesystem is temporary.
+- `frontend/netlify.toml` builds the React app on Netlify Free and proxies `/api/*` to the Render service, keeping guest cookies on the frontend's origin. The API proxy target must match the actual Render service URL. Netlify's site base directory is `frontend`.
+- `scripts/configure-hosting.ps1` accepts the direct Neon URL in a hidden prompt and stores it with a generated Laravel key in the ignored `.qurve-hosting.xml` file, encrypted to the current Windows account.
+- Leave AI, Stripe, Chapa, and Reverb credentials unset in the free demo. Staff and customers poll for order updates. Cash collection is confirmed by staff. Online billing requires a separately verified Polar implementation.
 
 ## Repository layout
 
