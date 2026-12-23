@@ -30,11 +30,6 @@ Route::get('/r/{slug}/orders/{orderId}/status', [OrderController::class, 'getPub
 Route::post('/r/{slug}/orders/{orderId}/cancel', [OrderController::class, 'cancelPublicOrder']);
 Route::post('/r/{slug}/orders/{orderId}/received', [OrderController::class, 'customerReceived']);
 
-// Customer Payments
-Route::post('/orders/{order}/pay/stripe', [\App\Http\Controllers\PaymentController::class, 'initStripe']);
-Route::post('/orders/{order}/pay/chapa', [\App\Http\Controllers\PaymentController::class, 'initChapa']);
-Route::post('/payments/chapa/webhook', [\App\Http\Controllers\PaymentController::class, 'chapaWebhook']);
-
 // Protected Routes (Sanctum)
 Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureActiveStaff::class])->group(function () {
     Route::get('/user', function (Request $request) {
@@ -44,7 +39,6 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureActiveStaff::class
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::middleware(\App\Http\Middleware\EnsureOwner::class)->group(function () {
-        Route::post('/owner/subscribe', [\App\Http\Controllers\SubscriptionController::class, 'createCheckoutSession']);
         Route::apiResource('restaurants', RestaurantController::class);
         Route::post('/menu/extract', [MenuController::class, 'extractFromImage']);
         Route::post('/menu/bulk-save', [MenuController::class, 'bulkSave']);
