@@ -41,4 +41,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --file backend/Dockerfile backend
+      - run: docker build --file Dockerfile .
