@@ -5,6 +5,8 @@ import OwnerDashboard from './pages/OwnerDashboard';
 import CustomerMenu from './pages/CustomerMenu';
 import StaffPortal from './pages/StaffPortal';
 import StaffLogin from './pages/StaffLogin';
+import OwnerSignup from './pages/OwnerSignup';
+import RestaurantOnboarding from './pages/RestaurantOnboarding';
 
 // Protected route wrapper
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode, allowedRoles: string[] }) => {
@@ -34,6 +36,12 @@ function App() {
 
           {/* Admin & Owner Portal */}
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/signup" element={<OwnerSignup />} />
+          <Route path="/onboarding" element={
+            <ProtectedRoute allowedRoles={['owner', 'admin']}>
+              <RestaurantOnboarding />
+            </ProtectedRoute>
+          } />
           <Route path="/dashboard/*" element={
             <ProtectedRoute allowedRoles={['owner', 'admin']}>
               <OwnerDashboard />
