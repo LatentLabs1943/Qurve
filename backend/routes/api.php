@@ -13,15 +13,15 @@ use Illuminate\Support\Facades\Broadcast;
 Broadcast::routes(['middleware' => ['auth:sanctum']]);
 
 // Public auth routes (Restaurant Owners)
-Route::post('/owner/register', [AuthController::class, 'registerOwner']);
-Route::post('/owner/login', [AuthController::class, 'loginOwner']);
+Route::post('/owner/register', [AuthController::class, 'registerOwner'])->middleware('throttle:5,1');
+Route::post('/owner/login', [AuthController::class, 'loginOwner'])->middleware('throttle:10,1');
 
 // Public auth routes (Staff)
-Route::post('/staff/login', [AuthController::class, 'loginStaff']);
+Route::post('/staff/login', [AuthController::class, 'loginStaff'])->middleware('throttle:10,1');
 
 // Public Menu Access & Orders (Customers via QR)
 Route::get('/r/{slug}/{tableToken}', [MenuController::class, 'getPublicMenu']);
-Route::post('/r/{slug}/{tableToken}/order', [OrderController::class, 'placePublicOrder']);
+Route::post('/r/{slug}/{tableToken}/order', [OrderController::class, 'placePublicOrder'])->middleware('throttle:12,1');
 Route::get('/r/{slug}/{tableToken}/my-orders', [OrderController::class, 'getPublicMyOrders']);
 Route::get('/r/{slug}/{tableToken}/orders/{orderId}/status', [OrderController::class, 'getPublicTableStatus']);
 Route::post('/r/{slug}/{tableToken}/orders/{orderId}/cancel', [OrderController::class, 'cancelPublicTableOrder']);
@@ -29,11 +29,6 @@ Route::post('/r/{slug}/{tableToken}/orders/{orderId}/received', [OrderController
 Route::get('/r/{slug}/orders/{orderId}/status', [OrderController::class, 'getPublicStatus']);
 Route::post('/r/{slug}/orders/{orderId}/cancel', [OrderController::class, 'cancelPublicOrder']);
 Route::post('/r/{slug}/orders/{orderId}/received', [OrderController::class, 'customerReceived']);
-
-// Customer Payments
-Route::post('/orders/{order}/pay/stripe', [\App\Http\Controllers\PaymentController::class, 'initStripe']);
-Route::post('/orders/{order}/pay/chapa', [\App\Http\Controllers\PaymentController::class, 'initChapa']);
-Route::post('/payments/chapa/webhook', [\App\Http\Controllers\PaymentController::class, 'chapaWebhook']);
 
 // Protected Routes (Sanctum)
 Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureActiveStaff::class])->group(function () {
@@ -44,7 +39,6 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureActiveStaff::class
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::middleware(\App\Http\Middleware\EnsureOwner::class)->group(function () {
-        Route::post('/owner/subscribe', [\App\Http\Controllers\SubscriptionController::class, 'createCheckoutSession']);
         Route::apiResource('restaurants', RestaurantController::class);
         Route::post('/menu/extract', [MenuController::class, 'extractFromImage']);
         Route::post('/menu/bulk-save', [MenuController::class, 'bulkSave']);

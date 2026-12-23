@@ -6,7 +6,6 @@ import TableManager from '@/pages/dashboard/TableManager';
 import OrdersHistory from '@/pages/dashboard/OrdersHistory';
 import OverviewTab from '@/pages/dashboard/OverviewTab';
 import { useAuthStore } from '@/store/authStore';
-import api from '@/lib/axios';
 import {
   LogOut, LayoutDashboard, UtensilsCrossed,
   QrCode, Settings, ClipboardList,
@@ -121,27 +120,6 @@ export default function OwnerDashboard() {
               <RestaurantSettings />
               <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
                 <StaffManager />
-                <div className="p-8 rounded-3xl bg-zinc-900/50 border border-zinc-800 shadow-xl self-start">
-                  <h3 className="text-2xl font-bold mb-2">Qurve Pro Subscription</h3>
-                  <p className="text-zinc-400 mb-6">Unlock unlimited AI menu extractions and priority support.</p>
-                  <div className="flex items-end gap-2 mb-8">
-                    <span className="text-4xl font-bold">$29</span>
-                    <span className="text-zinc-500 mb-1">/month</span>
-                  </div>
-                  <button
-                    onClick={async () => {
-                      try {
-                        const res = await api.post('/owner/subscribe');
-                        if (res.data.url) window.location.href = res.data.url;
-                      } catch {
-                        alert('Failed to initialize billing. Check API keys.');
-                      }
-                    }}
-                    className="w-full bg-[#635BFF] hover:bg-[#5249e5] text-white py-4 rounded-xl font-bold shadow-lg shadow-[#635BFF]/30 transition-transform hover:scale-[1.02]"
-                  >
-                    Subscribe via Stripe
-                  </button>
-                </div>
               </div>
             </div>
           </TabsContent>

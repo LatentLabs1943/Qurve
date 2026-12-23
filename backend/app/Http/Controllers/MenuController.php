@@ -9,6 +9,7 @@ use App\Services\AiMenuExtractor;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 class MenuController extends Controller
 {
@@ -27,16 +28,18 @@ class MenuController extends Controller
             abort(403);
         }
 
+        if (!config('services.gemini.key')) {
+            return response()->json(['message' => 'Menu extraction is not configured.'], 503);
+        }
+
         $path = $request->file('menu_image')->store('temp_menus');
-        $fullPath = storage_path('app/private/' . $path);
-
-        // Call Gemini
-        $extractedData = $extractor->extractFromImage($fullPath);
-
-        // Delete temp file
-        Storage::delete($path);
-
-        return response()->json($extractedData);
+        try {
+            return response()->json($extractor->extractFromImage(storage_path('app/private/'.$path)));
+        } catch (RuntimeException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 503);
+        } finally {
+            Storage::delete($path);
+        }
     }
 
     /**

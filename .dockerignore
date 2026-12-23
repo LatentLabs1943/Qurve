@@ -1,0 +1,14 @@
+.git
+.github
+.qurve-hosting.xml
+.netlify
+frontend/node_modules
+frontend/dist
+frontend/.env
+frontend/.env.local
+backend/vendor
+backend/node_modules
+backend/tests
+backend/.env
+backend/.env.*
+!backend/.env.example
