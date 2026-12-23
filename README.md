@@ -1,58 +1,68 @@
 # Qurve
 
-Qurve is a highly dynamic, AI-powered interactive restaurant menu platform. It eliminates physical menus by using the Gemini Vision API to instantly convert photos of menus into digital databases. Customers order and pay seamlessly by scanning a QR code, while kitchen staff track orders in real-time.
+Qurve is a restaurant ordering prototype with a Laravel API and a React/TypeScript interface. Owners manage a digital menu and table QR codes; guests browse a table menu and place orders; staff manage the order queue.
 
-## Tech Stack
-* **Backend:** Laravel 11, Laravel Reverb (WebSockets), Sanctum (Auth)
-* **Frontend:** React 18, Vite, TypeScript, Tailwind CSS v4, Zustand, shadcn/ui
-* **AI:** Google Gemini 1.5 Flash (Vision API)
-* **Payments:** Stripe (International), Chapa (Ethiopian)
-* **Realtime:** Laravel Echo
+## Current state
 
-## Quick Start (Local Development)
+| Area | Implemented | Still needed before real use |
+| --- | --- | --- |
+| Menu and tables | Owner CRUD, image-to-menu draft route, QR links | Review AI output and harden the Gemini error path before supplying a key |
+| Ordering | Table-scoped guest orders, item snapshots, staff queue, status polling | Complete role-specific workflows, order-state rules, and a connected hosted journey |
+| Realtime | Reverb events and private staff channels | Verify browser auth after login and hosted reconnection; anonymous guests currently poll |
+| Payments | Stripe/Chapa prototype endpoints | Replace unfinished checkout flows and add verified callbacks, reconciliation, and provider eligibility checks; do not use them for real charges |
+| Operations | SQLite local setup | Deployment, backups, monitoring, and production configuration |
 
-### 1. Backend Setup
-```bash
+The backend currently uses Laravel 13 and PHP 8.3+; the frontend uses React 19, TypeScript, Vite 8, and Tailwind CSS 4. The AI extractor calls a Gemini endpoint when configured, but it has not been validated as a safe production integration. Do not add live AI or payment credentials yet.
+
+## Local setup
+
+~~~powershell
 cd backend
 composer install
-cp .env.example .env
+Copy-Item .env.example .env
 php artisan key:generate
-# Configure DB credentials in .env (MySQL/SQLite)
-php artisan migrate --seed
-```
-
-Configure your `.env` keys:
-* `GEMINI_API_KEY=your_key`
-* `STRIPE_SECRET=your_key`
-* `CHAPA_SECRET_KEY=your_key`
-
-**Start the Backend & Reverb WebSocket Server:**
-```bash
+php artisan migrate
 php artisan serve
-php artisan reverb:start
-```
+~~~
 
-### 2. Frontend Setup
-```bash
+For an optional local-only demo owner, set your own QURVE_DEMO_OWNER_EMAIL and QURVE_DEMO_OWNER_PASSWORD (at least 12 characters) in the ignored backend/.env, then run php artisan db:seed. The default seed creates no account and never publishes a known password. Alternatively, use POST /api/owner/register with your own owner credentials.
+
+In another terminal:
+
+~~~powershell
 cd frontend
-npm install
-```
+npm ci
+~~~
 
-Make sure `frontend/.env` has:
-```
-VITE_API_URL=http://localhost:8000/api
-VITE_REVERB_APP_KEY=your_reverb_key
+Create an ignored frontend/.env.local:
+
+~~~text
+VITE_API_URL=http://localhost:8000
+VITE_REVERB_APP_KEY=
 VITE_REVERB_HOST=localhost
 VITE_REVERB_PORT=8080
 VITE_REVERB_SCHEME=http
-```
+~~~
 
-**Start the Frontend:**
-```bash
-npm run dev
-```
+VITE_API_URL may be the API origin or a full URL ending in /api; the client normalizes both. Start the frontend with npm run dev. The backend's default SQLite connection is suitable for local development. Reverb is optional for the basic customer flow, which polls order status.
 
-## Architecture Notes
-- The application uses a decoupled SPA architecture. Authentication uses token-based Laravel Sanctum (`HasApiTokens`).
-- Reverb broadcasting requires passing the token explicitly to the `authEndpoint` inside `frontend/src/lib/echo.ts`.
-- Customers use an anonymous `session_token` stored in `localStorage` to place and track their orders without creating an account.
+## Verification
+
+~~~powershell
+cd backend
+php artisan test
+
+cd ../frontend
+npm ci
+npm run build
+~~~
+
+The feature tests cover restaurant isolation for public menu items, order operations, owner management routes, broadcast channel callbacks, cash-payment labels, QR token generation, and safe default seeding. The customer and staff interfaces still need a full connected browser test before release.
+
+## Repository layout
+
+- backend/: Laravel API, models, migrations, events, and tests.
+- frontend/: React customer, staff, and owner interfaces.
+- .github/workflows/ci.yml: Linux backend tests and frontend build for pull requests.
+
+No real customer data or payment credentials belong in this repository.
