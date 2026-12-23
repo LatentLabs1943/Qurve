@@ -13,15 +13,15 @@ use Illuminate\Support\Facades\Broadcast;
 Broadcast::routes(['middleware' => ['auth:sanctum']]);
 
 // Public auth routes (Restaurant Owners)
-Route::post('/owner/register', [AuthController::class, 'registerOwner']);
-Route::post('/owner/login', [AuthController::class, 'loginOwner']);
+Route::post('/owner/register', [AuthController::class, 'registerOwner'])->middleware('throttle:5,1');
+Route::post('/owner/login', [AuthController::class, 'loginOwner'])->middleware('throttle:10,1');
 
 // Public auth routes (Staff)
-Route::post('/staff/login', [AuthController::class, 'loginStaff']);
+Route::post('/staff/login', [AuthController::class, 'loginStaff'])->middleware('throttle:10,1');
 
 // Public Menu Access & Orders (Customers via QR)
 Route::get('/r/{slug}/{tableToken}', [MenuController::class, 'getPublicMenu']);
-Route::post('/r/{slug}/{tableToken}/order', [OrderController::class, 'placePublicOrder']);
+Route::post('/r/{slug}/{tableToken}/order', [OrderController::class, 'placePublicOrder'])->middleware('throttle:12,1');
 Route::get('/r/{slug}/{tableToken}/my-orders', [OrderController::class, 'getPublicMyOrders']);
 Route::get('/r/{slug}/{tableToken}/orders/{orderId}/status', [OrderController::class, 'getPublicTableStatus']);
 Route::post('/r/{slug}/{tableToken}/orders/{orderId}/cancel', [OrderController::class, 'cancelPublicTableOrder']);
