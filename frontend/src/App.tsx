@@ -1,10 +1,15 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import { useAuthStore } from './store/authStore';
-import AdminLogin from './pages/AdminLogin';
-import OwnerDashboard from './pages/OwnerDashboard';
-import CustomerMenu from './pages/CustomerMenu';
-import StaffPortal from './pages/StaffPortal';
-import StaffLogin from './pages/StaffLogin';
+import LandingPage from './pages/LandingPage';
+
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const OwnerDashboard = lazy(() => import('./pages/OwnerDashboard'));
+const CustomerMenu = lazy(() => import('./pages/CustomerMenu'));
+const StaffPortal = lazy(() => import('./pages/StaffPortal'));
+const StaffLogin = lazy(() => import('./pages/StaffLogin'));
+const OwnerSignup = lazy(() => import('./pages/OwnerSignup'));
+const RestaurantOnboarding = lazy(() => import('./pages/RestaurantOnboarding'));
 
 // Protected route wrapper
 const ProtectedRoute = ({ children, allowedRoles }: { children: React.ReactNode, allowedRoles: string[] }) => {
@@ -20,6 +25,7 @@ function App() {
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-zinc-50 font-sans text-zinc-900">
+        <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-zinc-950 text-sm text-zinc-300">Loading Qurve…</div>}>
         <Routes>
           {/* Public Customer Portal (Accessed via QR) */}
           <Route path="/r/:slug/:tableToken" element={<CustomerMenu />} />
@@ -34,14 +40,21 @@ function App() {
 
           {/* Admin & Owner Portal */}
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/signup" element={<OwnerSignup />} />
+          <Route path="/onboarding" element={
+            <ProtectedRoute allowedRoles={['owner', 'admin']}>
+              <RestaurantOnboarding />
+            </ProtectedRoute>
+          } />
           <Route path="/dashboard/*" element={
             <ProtectedRoute allowedRoles={['owner', 'admin']}>
               <OwnerDashboard />
             </ProtectedRoute>
           } />
           
-          <Route path="/" element={<Navigate to="/admin/login" replace />} />
+          <Route path="/" element={<LandingPage />} />
         </Routes>
+        </Suspense>
       </div>
     </BrowserRouter>
   );

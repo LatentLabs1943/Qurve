@@ -15,7 +15,7 @@ class AuthController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:12|confirmed',
         ]);
 
         $user = User::create([
@@ -79,6 +79,7 @@ class AuthController extends Controller
             'token' => $staff->createToken('staff-token')->plainTextToken,
             'role' => $staff->role, // chef, waiter, manager
             'restaurant_id' => $staff->restaurant_id,
+            'slug' => $staff->restaurant->slug,
         ]);
     }
 

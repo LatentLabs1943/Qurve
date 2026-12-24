@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/store/authStore';
 import api from '@/lib/axios';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 
 export default function AdminLogin() {
@@ -25,8 +25,6 @@ export default function AdminLogin() {
       // We also need the restaurant ID. A user might have many, but let's fetch the first one.
       const authData = res.data;
       
-      setAuth(authData.token, authData.user, authData.role);
-      
       // Fetch restaurant
       const restRes = await api.get('/restaurants', {
         headers: { Authorization: `Bearer ${authData.token}` }
@@ -34,9 +32,11 @@ export default function AdminLogin() {
       
       if (restRes.data.length > 0) {
         setAuth(authData.token, authData.user, authData.role, restRes.data[0].id);
+        navigate('/dashboard');
+      } else {
+        setAuth(authData.token, authData.user, authData.role);
+        navigate('/onboarding');
       }
-      
-      navigate('/dashboard');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Login failed. Please try again.');
     } finally {
@@ -105,6 +105,7 @@ export default function AdminLogin() {
                 {loading ? <Loader2 className="animate-spin h-5 w-5" /> : 'Sign in'}
               </Button>
             </form>
+            <p className="mt-6 text-center text-sm text-zinc-400">New to Qurve? <Link to="/signup" className="font-semibold text-orange-400 hover:underline">Create an account</Link></p>
           </CardContent>
         </Card>
       </div>

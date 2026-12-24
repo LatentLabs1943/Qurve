@@ -3,7 +3,7 @@ import { create } from 'zustand';
 interface AuthState {
     token: string | null;
     user: any | null;
-    role: 'owner' | 'staff' | 'admin' | null;
+    role: 'owner' | 'staff' | 'chef' | 'waiter' | 'manager' | 'admin' | null;
     restaurantId: number | null;
     setAuth: (token: string, user: any, role: string, restaurantId?: number) => void;
     logout: () => void;
@@ -19,7 +19,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         localStorage.setItem('token', token);
         localStorage.setItem('user', JSON.stringify(user));
         localStorage.setItem('role', role);
-        if (restaurantId) localStorage.setItem('restaurantId', restaurantId.toString());
+        if (restaurantId != null) localStorage.setItem('restaurantId', restaurantId.toString());
+        else localStorage.removeItem('restaurantId');
         
         set({ token, user, role: role as AuthState['role'], restaurantId: restaurantId ?? null });
     },
