@@ -7,12 +7,14 @@ Qurve is a restaurant ordering prototype with a Laravel API and a React/TypeScri
 | Area | Implemented | Still needed before real use |
 | --- | --- | --- |
 | Menu and tables | Owner CRUD, image-to-menu draft route, QR links | Validate the AI flow before providing a production key |
-| Ordering | Table-scoped guest orders, item snapshots, staff queue, customer and staff polling | Complete role-specific workflows and a connected hosted journey |
+| Ordering | Table-scoped guest orders, item snapshots, staff queue, forward-only kitchen and item states, customer and staff polling | Verify a connected hosted journey with dedicated test records |
 | Realtime | Reverb events and private staff channels | Configure and verify hosted WebSockets; the free demo polls until then |
 | Payments | Staff-confirmed cash settlement | Implement Polar checkout with verified callbacks; prototype Stripe/Chapa routes are disabled |
 | Operations | SQLite local setup, combined Docker image, optional Netlify static config | Verify the live deployment, backups, and monitoring |
 
 The backend uses Laravel 13 and PHP 8.3+; the frontend uses React 19, TypeScript, Vite 8, and Tailwind CSS 4. Menu extraction returns a clear unavailable response without a Gemini key. Do not add live AI or payment credentials yet.
+
+The order lifecycle is placed → in progress → ready → delivered. Staff advance individual items from pending → preparing → done while the order is in progress; all items must be done before the order is ready. Guests may cancel an unpaid placed order. Staff record delivery, after which the guest may confirm receipt. Delivered and cancelled orders cannot be reopened. Guest and staff screens poll when Reverb is not configured.
 
 ## Local setup
 
