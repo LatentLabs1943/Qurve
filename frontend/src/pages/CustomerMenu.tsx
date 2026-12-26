@@ -63,6 +63,7 @@ export default function CustomerMenu() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [orderSession, setOrderSession] = useState<ActiveOrderRef | null>(null);
   const [orderStatus, setOrderStatus] = useState<any>(null);
+  const [receiptError, setReceiptError] = useState('');
 
   const fetchMyOrders = useCallback(async (showLoading = false) => {
     if (!slug || !tableToken) return;
@@ -276,15 +277,12 @@ export default function CustomerMenu() {
   const handleCustomerReceived = async () => {
     if (!orderSession || !orderStatus) return;
     try {
+      setReceiptError('');
       await api.post(`/r/${slug}/${tableToken}/orders/${orderSession.order_id}/received`);
-      // Optimistically update received_at so the prompt disappears immediately
       setOrderStatus({ ...orderStatus, received_at: new Date().toISOString() });
       fetchMyOrders();
-    } catch (e) {
-      console.error('Failed to notify staff of receipt', e);
-      // Fallback: still hide it locally if the user tapped it
-      setOrderStatus({ ...orderStatus, received_at: new Date().toISOString() });
-      fetchMyOrders();
+    } catch {
+      setReceiptError('Receipt could not be confirmed. Please try again.');
     }
   };
 
@@ -338,6 +336,15 @@ export default function CustomerMenu() {
           {isUnpaid && (
             <p className="text-zinc-400 text-sm">Please pay at the counter. Staff will mark the order paid when they receive your cash.</p>
           )}
+
+          {orderStatus.received_at ? (
+            <p className="text-emerald-300 text-sm">Receipt confirmed. Thank you.</p>
+          ) : (
+            <button onClick={handleCustomerReceived} className="w-full rounded-2xl bg-emerald-600 py-4 font-bold text-white hover:bg-emerald-500">
+              Confirm food received
+            </button>
+          )}
+          {receiptError && <p role="alert" className="text-rose-300 text-sm">{receiptError}</p>}
 
           <button
             onClick={handleSessionComplete}
@@ -496,23 +503,6 @@ export default function CustomerMenu() {
                     </button>
                 </div>
 
-                {orderStatus.status === 'ready' && !orderStatus.received_at && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-500">
-                        <div className="bg-gradient-to-br from-emerald-600 to-teal-900 p-10 rounded-[3rem] shadow-[0_0_100px_rgba(16,185,129,0.5)] max-w-sm w-full mx-4 text-center transform animate-in zoom-in-95 duration-500">
-                            <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-                                <Utensils className="w-12 h-12 text-white animate-bounce" />
-                            </div>
-                            <h2 className="text-4xl font-black text-white mb-2">Order Ready!</h2>
-                            <p className="text-emerald-100 text-lg mb-8">Please collect your food or wait for it to be served to your table.</p>
-                            <button
-                                onClick={handleCustomerReceived}
-                                className="w-full bg-white text-emerald-900 font-bold py-4 rounded-2xl hover:scale-105 transition-transform"
-                            >
-                                Tap when received
-                            </button>
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     )
