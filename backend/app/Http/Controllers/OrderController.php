@@ -195,7 +195,8 @@ class OrderController extends Controller
             ->where('status', '!=', 'cancelled')
             ->where(function ($query) {
                 $query->where('status', '!=', 'delivered')
-                    ->orWhere('payment_status', 'unpaid');
+                    ->orWhere('payment_status', 'unpaid')
+                    ->orWhereNull('received_at');
             })
             ->with('items.menuItem')
             ->orderByDesc('created_at')
