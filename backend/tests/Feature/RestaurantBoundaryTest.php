@@ -150,6 +150,24 @@ class RestaurantBoundaryTest extends TestCase
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'in_progress']);
     }
 
+    public function test_order_moves_forward_only_after_items_are_done(): void
+    {
+        $fixture = $this->restaurantFixture('first');
+        $order = $this->orderFor($fixture);
+        Sanctum::actingAs($fixture['owner']);
+
+        $url = "/api/orders/{$order->id}";
+        $this->patchJson($url, ['status' => 'ready'])->assertStatus(409);
+        $this->patchJson($url, ['status' => 'in_progress'])->assertOk();
+        $this->patchJson($url, ['status' => 'ready'])->assertUnprocessable();
+        $order->items()->update(['status' => 'done']);
+        $this->patchJson($url, ['status' => 'ready'])->assertOk();
+        $this->patchJson($url, ['status' => 'placed'])->assertStatus(409);
+        $this->patchJson($url, ['status' => 'delivered'])->assertOk();
+        $this->patchJson($url, ['status' => 'cancelled'])->assertStatus(409);
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'delivered']);
+    }
+
     public function test_staff_order_list_is_scoped_to_their_restaurant(): void
     {
         $first = $this->restaurantFixture('first');

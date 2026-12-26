@@ -353,27 +353,31 @@ class OrderController extends Controller
             'status' => 'required|in:placed,in_progress,ready,delivered,cancelled'
         ]);
 
-        $newStatus = $request->status;
-
-        // Constraint: Mark Ready only if all items are done
-        if ($newStatus === 'ready') {
-            $allDone = $order->items()->where('status', '!=', 'done')->count() === 0;
-            if (!$allDone) {
+        $result = DB::transaction(function () use ($order, $request) {
+            $current = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $allowed = [
+                'placed' => ['in_progress', 'cancelled'],
+                'in_progress' => ['ready', 'cancelled'],
+                'ready' => ['delivered'],
+                'delivered' => [],
+                'cancelled' => [],
+            ];
+            if (!in_array($request->status, $allowed[$current->status] ?? [], true)) {
+                return response()->json(['error' => 'This order status transition is not allowed.'], 409);
+            }
+            if ($request->status === 'ready' && $current->items()->where('status', '!=', 'done')->exists()) {
                 return response()->json(['error' => 'All items must be marked as Done before the order can be Ready.'], 422);
             }
-        }
+            $current->update(['status' => $request->status]);
+            return $current->load(['table', 'items.menuItem']);
+        });
 
-        // Constraint: Mark Delivered only if customer has confirmed receipt
-        if ($newStatus === 'delivered' && !$order->received_at) {
-            return response()->json(['error' => 'Order cannot be marked as Delivered until the customer confirms receipt.'], 422);
-        }
-
-        $order->update(['status' => $newStatus]);
+        if ($result instanceof \Illuminate\Http\JsonResponse) return $result;
 
         // Fire WebSockets event to update customer tracking page and staff board
-        broadcast(new \App\Events\OrderStatusUpdated($order->load(['table', 'items.menuItem'])));
+        broadcast(new \App\Events\OrderStatusUpdated($result));
 
-        return response()->json($order);
+        return response()->json($result);
     }
 
     public function cancelPublicTableOrder(Request $request, $slug, $tableToken, $orderId)
