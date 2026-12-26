@@ -195,7 +195,8 @@ class OrderController extends Controller
             ->where('status', '!=', 'cancelled')
             ->where(function ($query) {
                 $query->where('status', '!=', 'delivered')
-                    ->orWhere('payment_status', 'unpaid');
+                    ->orWhere('payment_status', 'unpaid')
+                    ->orWhereNull('received_at');
             })
             ->with('items.menuItem')
             ->orderByDesc('created_at')
@@ -353,27 +354,31 @@ class OrderController extends Controller
             'status' => 'required|in:placed,in_progress,ready,delivered,cancelled'
         ]);
 
-        $newStatus = $request->status;
-
-        // Constraint: Mark Ready only if all items are done
-        if ($newStatus === 'ready') {
-            $allDone = $order->items()->where('status', '!=', 'done')->count() === 0;
-            if (!$allDone) {
+        $result = DB::transaction(function () use ($order, $request) {
+            $current = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $allowed = [
+                'placed' => ['in_progress', 'cancelled'],
+                'in_progress' => ['ready', 'cancelled'],
+                'ready' => ['delivered'],
+                'delivered' => [],
+                'cancelled' => [],
+            ];
+            if (!in_array($request->status, $allowed[$current->status] ?? [], true)) {
+                return response()->json(['error' => 'This order status transition is not allowed.'], 409);
+            }
+            if ($request->status === 'ready' && $current->items()->where('status', '!=', 'done')->exists()) {
                 return response()->json(['error' => 'All items must be marked as Done before the order can be Ready.'], 422);
             }
-        }
+            $current->update(['status' => $request->status]);
+            return $current->load(['table', 'items.menuItem']);
+        });
 
-        // Constraint: Mark Delivered only if customer has confirmed receipt
-        if ($newStatus === 'delivered' && !$order->received_at) {
-            return response()->json(['error' => 'Order cannot be marked as Delivered until the customer confirms receipt.'], 422);
-        }
-
-        $order->update(['status' => $newStatus]);
+        if ($result instanceof \Illuminate\Http\JsonResponse) return $result;
 
         // Fire WebSockets event to update customer tracking page and staff board
-        broadcast(new \App\Events\OrderStatusUpdated($order->load(['table', 'items.menuItem'])));
+        broadcast(new \App\Events\OrderStatusUpdated($result));
 
-        return response()->json($order);
+        return response()->json($result);
     }
 
     public function cancelPublicTableOrder(Request $request, $slug, $tableToken, $orderId)
@@ -396,12 +401,7 @@ class OrderController extends Controller
     public function customerTableReceived(Request $request, $slug, $tableToken, $orderId)
     {
         [$order, $guestDeviceToken] = $this->publicGuestOrder($request, $slug, $tableToken, $orderId);
-
-        $order->update(['received_at' => now()]);
-
-        broadcast(new \App\Events\OrderReceivedByCustomer($order->load('table')));
-
-        return response()->json(['message' => 'Receipt confirmed'])
+        return $this->confirmReceipt($order)
             ->cookie($this->guestDeviceCookie($request, $guestDeviceToken));
     }
     /**
@@ -442,12 +442,25 @@ class OrderController extends Controller
                       ->where('session_token', $request->session_token)
                       ->firstOrFail();
 
-        // Persist the receipt confirmation
-        $order->update(['received_at' => now()]);
+        return $this->confirmReceipt($order);
+    }
 
-        // Broadcast to staff so they get notified
-        broadcast(new \App\Events\OrderReceivedByCustomer($order->load('table')));
+    private function confirmReceipt(Order $order): \Illuminate\Http\JsonResponse
+    {
+        $result = DB::transaction(function () use ($order) {
+            $current = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($current->status !== 'delivered') {
+                return response()->json(['error' => 'Delivery must be recorded before receipt confirmation.'], 409);
+            }
+            if ($current->received_at !== null) {
+                return response()->json(['message' => 'Receipt already confirmed']);
+            }
+            $current->update(['received_at' => now()]);
+            return $current->load('table');
+        });
 
+        if ($result instanceof \Illuminate\Http\JsonResponse) return $result;
+        broadcast(new \App\Events\OrderReceivedByCustomer($result));
         return response()->json(['message' => 'Receipt confirmed']);
     }
 
@@ -465,12 +478,23 @@ class OrderController extends Controller
             abort(404);
         }
 
-        $item->update(['status' => $request->status]);
+        $result = DB::transaction(function () use ($order, $item, $request) {
+            $currentOrder = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $currentItem = \App\Models\OrderItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
+            $next = ['pending' => 'preparing', 'preparing' => 'done'];
+            if ($currentOrder->status !== 'in_progress' || ($next[$currentItem->status] ?? null) !== $request->status) {
+                return response()->json(['error' => 'This item status transition is not allowed.'], 409);
+            }
+            $currentItem->update(['status' => $request->status]);
+            return $currentItem;
+        });
+
+        if ($result instanceof \Illuminate\Http\JsonResponse) return $result;
 
         // Broadcast order update
         broadcast(new \App\Events\OrderStatusUpdated($order->load('items.menuItem')));
 
-        return response()->json($item);
+        return response()->json($result);
     }
 
     private function authorizeOrderOperator(Request $request, Order $order): void

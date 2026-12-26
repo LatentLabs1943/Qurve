@@ -22,6 +22,7 @@ export default function StaffPortal() {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [toasts, setToasts] = useState<StaffToast[]>([]);
+  const [actionError, setActionError] = useState('');
   let toastCounter = 0;
 
   // ── Toast helpers ──────────────────────────────────────────────────────────
@@ -92,19 +93,23 @@ export default function StaffPortal() {
   // ── Status updates ─────────────────────────────────────────────────────────
   const handleUpdateOrderStatus = async (orderId: number, newStatus: string) => {
     try {
+      setActionError('');
       const res = await api.patch(`/orders/${orderId}`, { status: newStatus });
       setOrders(prev => prev.map(o => o.id === orderId ? res.data : o));
     } catch (err) {
-      console.error('Failed to update order', err);
+      setActionError('Order could not advance. Refresh the board and check its current status.');
+      fetchOrders();
     }
   };
 
   const handleMarkPaid = async (orderId: number) => {
     try {
+      setActionError('');
       const res = await api.post(`/owner/orders/${orderId}/mark-paid`);
       setOrders(prev => prev.map(o => o.id === orderId ? res.data : o));
     } catch (err) {
-      console.error('Failed to mark order as paid', err);
+      setActionError('Cash payment could not be recorded. Refresh the board and try again.');
+      fetchOrders();
     }
   };
 
@@ -113,9 +118,7 @@ export default function StaffPortal() {
     itemId: number,
     currentStatus: string,
   ) => {
-    const nextStatus =
-      currentStatus === 'pending'   ? 'preparing' :
-      currentStatus === 'preparing' ? 'done'      : 'pending';
+    const nextStatus = currentStatus === 'pending' ? 'preparing' : 'done';
 
     // Optimistic update
     setOrders(prev => prev.map(o => {
@@ -124,8 +127,10 @@ export default function StaffPortal() {
     }));
 
     try {
+      setActionError('');
       await api.patch(`/orders/${orderId}/items/${itemId}`, { status: nextStatus });
     } catch {
+      setActionError('Item could not advance. The board has been refreshed.');
       fetchOrders(); // revert on failure
     }
   };
@@ -197,6 +202,8 @@ export default function StaffPortal() {
           <LogOut className="w-5 h-5 mr-2" /> Logout
         </Button>
       </header>
+
+      {actionError && <div role="alert" className="mx-6 mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{actionError}</div>}
 
       {/* ── Kanban Board ──────────────────────────────────────────────────── */}
       <div className="p-6 h-[calc(100vh-80px)] overflow-x-auto flex gap-6">
@@ -275,7 +282,7 @@ function KanbanColumn({ title, badgeColor, orders, ...cardProps }: any) {
 // ─── Order Card ──────────────────────────────────────────────────────────────
 function OrderCard({ order, onStatusChange, onItemStatusChange, nextStatus, actionLabel, accentColor }: any) {
   // Items can only be individually tracked once cooking has started
-  const itemsLocked = order.status === 'placed';
+  const itemsLocked = order.status !== 'in_progress';
 
   return (
     <Card className="bg-zinc-900 border-zinc-800 shadow-xl overflow-hidden flex flex-col">
@@ -323,14 +330,12 @@ function OrderCard({ order, onStatusChange, onItemStatusChange, nextStatus, acti
           {order.items?.map((item: any) => (
             <li
               key={item.id}
-              onClick={() => !itemsLocked && onItemStatusChange(order.id, item.id, item.status)}
-              className={`flex items-start gap-3 p-3 rounded-xl border border-zinc-800 bg-zinc-950 transition-colors ${
-                itemsLocked
-                  ? 'opacity-50 cursor-not-allowed'
-                  : 'hover:bg-zinc-800 cursor-pointer'
-              }`}
-              title={itemsLocked ? 'Start cooking first to track this item' : undefined}
+              className="rounded-xl border border-zinc-800 bg-zinc-950"
             >
+              <button type="button" disabled={itemsLocked || item.status === 'done'}
+                onClick={() => onItemStatusChange(order.id, item.id, item.status)}
+                className="flex w-full items-start gap-3 p-3 text-left transition-colors enabled:hover:bg-zinc-800 disabled:opacity-60"
+                aria-label={`${item.menu_item.name}: ${item.status}${!itemsLocked && item.status !== 'done' ? ', advance status' : ''}`}>
               <div className="font-bold text-lg text-white bg-zinc-800 w-8 h-8 flex items-center justify-center rounded-lg shrink-0">
                 {item.quantity}
               </div>
@@ -353,6 +358,7 @@ function OrderCard({ order, onStatusChange, onItemStatusChange, nextStatus, acti
                   </>
                 )}
               </div>
+              </button>
             </li>
           ))}
         </ul>
@@ -362,11 +368,6 @@ function OrderCard({ order, onStatusChange, onItemStatusChange, nextStatus, acti
         {nextStatus === 'ready' && order.items?.some((i: any) => i.status !== 'done') && (
           <p className="text-[10px] text-amber-500 font-bold uppercase text-center">
             Finish all items to mark Ready
-          </p>
-        )}
-        {nextStatus === 'delivered' && !order.received_at && (
-          <p className="text-[10px] text-amber-500 font-bold uppercase text-center">
-            Waiting for customer to receive...
           </p>
         )}
         {nextStatus === 'paid' && (
@@ -384,8 +385,7 @@ function OrderCard({ order, onStatusChange, onItemStatusChange, nextStatus, acti
             }
           }}
           disabled={
-            (nextStatus === 'ready' && order.items?.some((i: any) => i.status !== 'done')) ||
-            (nextStatus === 'delivered' && !order.received_at)
+            nextStatus === 'ready' && order.items?.some((i: any) => i.status !== 'done')
           }
         >
           {actionLabel}
