@@ -168,6 +168,41 @@ class RestaurantBoundaryTest extends TestCase
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'delivered']);
     }
 
+    public function test_items_only_advance_while_order_is_in_progress(): void
+    {
+        $fixture = $this->restaurantFixture('first');
+        $order = $this->orderFor($fixture);
+        $item = $order->items->first();
+        Sanctum::actingAs($fixture['owner']);
+
+        $url = "/api/orders/{$order->id}/items/{$item->id}";
+        $this->patchJson($url, ['status' => 'preparing'])->assertStatus(409);
+        $this->patchJson("/api/orders/{$order->id}", ['status' => 'in_progress'])->assertOk();
+        $this->patchJson($url, ['status' => 'done'])->assertStatus(409);
+        $this->patchJson($url, ['status' => 'preparing'])->assertOk();
+        $this->patchJson($url, ['status' => 'done'])->assertOk();
+        $this->patchJson($url, ['status' => 'pending'])->assertStatus(409);
+        $this->assertDatabaseHas('order_items', ['id' => $item->id, 'status' => 'done']);
+    }
+
+    public function test_guest_confirms_receipt_only_after_delivery(): void
+    {
+        $fixture = $this->restaurantFixture('first');
+        $order = $this->orderFor($fixture);
+        $url = "/api/r/first/orders/{$order->id}/received";
+        $payload = ['session_token' => $order->session_token];
+
+        $this->postJson($url, $payload)->assertStatus(409);
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'received_at' => null]);
+
+        $order->update(['status' => 'delivered']);
+        $this->postJson($url, $payload)->assertOk()->assertJsonPath('message', 'Receipt confirmed');
+        $receivedAt = $order->fresh()->received_at;
+        $this->assertNotNull($receivedAt);
+        $this->postJson($url, $payload)->assertOk()->assertJsonPath('message', 'Receipt already confirmed');
+        $this->assertEquals($receivedAt, $order->fresh()->received_at);
+    }
+
     public function test_staff_order_list_is_scoped_to_their_restaurant(): void
     {
         $first = $this->restaurantFixture('first');
