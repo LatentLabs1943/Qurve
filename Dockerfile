@@ -1,5 +1,6 @@
 FROM node:22-bookworm-slim AS frontend
 WORKDIR /frontend
+ARG VITE_REVERB_APP_KEY
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
