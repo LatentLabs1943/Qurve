@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\MenuCategory;
+use App\Models\GuestDevice;
 use App\Models\MenuItem;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -246,6 +247,36 @@ class RestaurantBoundaryTest extends TestCase
 
         $this->patchJson("/api/orders/{$order->id}", ['status' => 'in_progress'])->assertOk();
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'in_progress']);
+    }
+
+    public function test_guest_and_operator_complete_a_scanned_table_order(): void
+    {
+        $fixture = $this->restaurantFixture('first');
+        $base = "/api/r/first/{$fixture['table']->qr_token}";
+        $placed = $this->postJson("{$base}/order", [
+            'items' => [['menu_item_id' => $fixture['item']->id, 'quantity' => 2]],
+        ])->assertCreated();
+        $orderId = $placed->json('order_id');
+        $guestCookie = collect($placed->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'qurve_guest_device');
+        $this->assertNotNull($guestCookie);
+        $this->assertSame(GuestDevice::firstOrFail()->token_hash, hash('sha256', $guestCookie->getValue()));
+        $this->assertEquals(GuestDevice::firstOrFail()->id, Order::findOrFail($orderId)->guest_device_id);
+        $this->withCredentials()->withUnencryptedCookie('qurve_guest_device', $guestCookie->getValue());
+
+        $this->getJson("{$base}/orders/{$orderId}/status")
+            ->assertOk()->assertJsonPath('status', 'placed')->assertJsonPath('total', '24.00');
+        Sanctum::actingAs($fixture['owner']);
+        $this->patchJson("/api/orders/{$orderId}", ['status' => 'in_progress'])->assertOk();
+        $itemId = Order::findOrFail($orderId)->items()->value('id');
+        $this->patchJson("/api/orders/{$orderId}/items/{$itemId}", ['status' => 'preparing'])->assertOk();
+        $this->patchJson("/api/orders/{$orderId}/items/{$itemId}", ['status' => 'done'])->assertOk();
+        $this->patchJson("/api/orders/{$orderId}", ['status' => 'ready'])->assertOk();
+        $this->patchJson("/api/orders/{$orderId}", ['status' => 'delivered'])->assertOk();
+        $this->postJson("{$base}/orders/{$orderId}/received")->assertOk();
+        $this->postJson("/api/owner/orders/{$orderId}/mark-paid", ['payment_method' => 'cash'])->assertOk();
+        $this->getJson("{$base}/orders/{$orderId}/status")
+            ->assertOk()->assertJsonPath('status', 'delivered')->assertJsonPath('payment_status', 'paid');
+        $this->assertNotNull(Order::findOrFail($orderId)->received_at);
     }
 
     public function test_staff_cannot_use_owner_management_routes(): void
