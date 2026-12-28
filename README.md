@@ -8,7 +8,7 @@ Qurve is a restaurant ordering prototype with a Laravel API and a React/TypeScri
 | --- | --- | --- |
 | Menu and tables | Owner CRUD, image-to-menu draft route, QR links | Validate the AI flow before providing a production key |
 | Ordering | Table-scoped guest orders, item snapshots, staff queue, forward-only kitchen and item states, customer and staff polling | Verify a connected hosted journey with dedicated test records |
-| Realtime | Reverb events and private staff channels | Configure and verify hosted WebSockets; the free demo polls until then |
+| Realtime | Reverb events, private staff channels, and polling fallback | Verify hosted WebSocket delivery after configuring app credentials |
 | Payments | Staff-confirmed cash settlement | Implement Polar checkout with verified callbacks; prototype Stripe/Chapa routes are disabled |
 | Operations | SQLite local setup, combined Docker image, optional Netlify static config | Verify the live deployment, backups, and monitoring |
 
@@ -66,7 +66,8 @@ The feature tests cover restaurant isolation for public menu items, order operat
 - The root `Dockerfile` builds React and Laravel into one Render Free service. Set `APP_KEY`, `APP_URL`, `DB_URL`, `FRONTEND_URL`, and `SESSION_SECURE_COOKIE=true` in the service environment. Use a dedicated Neon Free PostgreSQL project and never commit its connection URL. The start script applies migrations before accepting traffic. The container filesystem is temporary.
 - `frontend/netlify.toml` is an optional separate frontend configuration. It proxies `/api/*` to Render to keep guest cookies on the frontend's origin. Configure the Netlify site base directory as `frontend` and verify the proxy target before switching traffic to it.
 - `scripts/configure-hosting.ps1` accepts the direct Neon URL in a hidden prompt and stores it with a generated Laravel key in the ignored `.qurve-hosting.xml` file, encrypted to the current Windows account.
-- Leave AI, Stripe, Chapa, and Reverb credentials unset in the free demo. Staff and customers poll for order updates. Cash collection is confirmed by staff. Online billing requires a separately verified Polar implementation.
+- The combined image runs Apache and Reverb together. To enable realtime on the existing service, set a dedicated `REVERB_APP_ID`, public `REVERB_APP_KEY`, private `REVERB_APP_SECRET`, `REVERB_HOST=127.0.0.1`, `REVERB_PORT=8080`, `REVERB_SCHEME=http`, `REVERB_ALLOWED_ORIGINS=latentlabs-qurve-api.onrender.com`, `BROADCAST_CONNECTION=reverb`, and `VITE_REVERB_APP_KEY` equal to the public app key. Render passes the Vite key as a Docker build argument. Do not put the private secret in a build argument or repository. The browser connects through the service's WSS proxy on port 443; staff authentication uses `/api/broadcasting/auth`. Polling still refreshes the board if a socket disconnects.
+- Leave AI, Stripe, and Chapa credentials unset in the free demo. Cash collection is confirmed by staff. Online billing requires a separately verified Polar implementation.
 
 ## Repository layout
 
