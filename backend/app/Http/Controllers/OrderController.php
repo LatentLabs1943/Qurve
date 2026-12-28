@@ -93,7 +93,7 @@ class OrderController extends Controller
             'payment_method' => 'cash',
         ]);
 
-        broadcast(new \App\Events\OrderStatusUpdated($order->load('items.menuItem')));
+        $this->broadcastSafely(new \App\Events\OrderStatusUpdated($order->load('items.menuItem')));
 
         return response()->json($order);
     }
@@ -166,7 +166,7 @@ class OrderController extends Controller
             DB::commit();
 
             // Fire WebSockets event to the restaurant's staff channel
-            broadcast(new \App\Events\OrderPlaced($order))->toOthers();
+            $this->broadcastSafely(new \App\Events\OrderPlaced($order), true);
 
             return response()->json([
                 'message' => 'Order placed successfully',
@@ -376,7 +376,7 @@ class OrderController extends Controller
         if ($result instanceof \Illuminate\Http\JsonResponse) return $result;
 
         // Fire WebSockets event to update customer tracking page and staff board
-        broadcast(new \App\Events\OrderStatusUpdated($result));
+        $this->broadcastSafely(new \App\Events\OrderStatusUpdated($result));
 
         return response()->json($result);
     }
@@ -392,7 +392,7 @@ class OrderController extends Controller
 
         $order->update(['status' => 'cancelled']);
 
-        broadcast(new \App\Events\OrderStatusUpdated($order));
+        $this->broadcastSafely(new \App\Events\OrderStatusUpdated($order));
 
         return response()->json(['message' => 'Order cancelled'])
             ->cookie($this->guestDeviceCookie($request, $guestDeviceToken));
@@ -423,7 +423,7 @@ class OrderController extends Controller
 
         $order->update(['status' => 'cancelled']);
         
-        broadcast(new \App\Events\OrderStatusUpdated($order));
+        $this->broadcastSafely(new \App\Events\OrderStatusUpdated($order));
 
         return response()->json(['message' => 'Order cancelled']);
     }
@@ -460,7 +460,7 @@ class OrderController extends Controller
         });
 
         if ($result instanceof \Illuminate\Http\JsonResponse) return $result;
-        broadcast(new \App\Events\OrderReceivedByCustomer($result));
+        $this->broadcastSafely(new \App\Events\OrderReceivedByCustomer($result));
         return response()->json(['message' => 'Receipt confirmed']);
     }
 
@@ -492,7 +492,7 @@ class OrderController extends Controller
         if ($result instanceof \Illuminate\Http\JsonResponse) return $result;
 
         // Broadcast order update
-        broadcast(new \App\Events\OrderStatusUpdated($order->load('items.menuItem')));
+        $this->broadcastSafely(new \App\Events\OrderStatusUpdated($order->load('items.menuItem')));
 
         return response()->json($result);
     }
@@ -508,5 +508,16 @@ class OrderController extends Controller
         }
 
         abort(403);
+    }
+
+    private function broadcastSafely(object $event, bool $toOthers = false): void
+    {
+        try {
+            $pending = broadcast($event);
+            if ($toOthers) $pending->toOthers();
+            unset($pending);
+        } catch (\Throwable $exception) {
+            \Illuminate\Support\Facades\Log::warning('Order broadcast failed', ['event' => $event::class]);
+        }
     }
 }

@@ -12,6 +12,7 @@ use App\Models\Staff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Event;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -232,6 +233,19 @@ class RestaurantBoundaryTest extends TestCase
         $this->postJson("/api/owner/orders/{$order->id}/mark-paid", ['payment_method' => 'stripe'])
             ->assertUnprocessable()->assertJsonValidationErrors('payment_method');
         $this->assertDatabaseHas('orders', ['id' => $order->id, 'payment_status' => 'unpaid']);
+    }
+
+    public function test_order_update_succeeds_when_realtime_dispatch_fails(): void
+    {
+        $fixture = $this->restaurantFixture('first');
+        $order = $this->orderFor($fixture);
+        Sanctum::actingAs($fixture['owner']);
+        Event::listen(\App\Events\OrderStatusUpdated::class, function () {
+            throw new \RuntimeException('Simulated realtime outage');
+        });
+
+        $this->patchJson("/api/orders/{$order->id}", ['status' => 'in_progress'])->assertOk();
+        $this->assertDatabaseHas('orders', ['id' => $order->id, 'status' => 'in_progress']);
     }
 
     public function test_staff_cannot_use_owner_management_routes(): void
