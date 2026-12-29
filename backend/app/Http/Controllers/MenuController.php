@@ -30,7 +30,7 @@ class MenuController extends Controller
     {
         $request->validate([
             'restaurant_id' => 'required|exists:restaurants,id',
-            'menu_image' => 'required|image|max:10240', // 10MB max
+            'menu_image' => 'required|mimetypes:image/jpeg,image/png,image/webp|max:10240',
         ]);
 
         $restaurant = Restaurant::findOrFail($request->restaurant_id);
