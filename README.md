@@ -6,13 +6,13 @@ Qurve is a restaurant ordering prototype with a Laravel API and a React/TypeScri
 
 | Area | Implemented | Still needed before real use |
 | --- | --- | --- |
-| Menu and tables | Owner CRUD, image-to-menu draft route, QR links | Validate the AI flow before providing a production key |
-| Ordering | Table-scoped guest orders, item snapshots, staff queue, forward-only kitchen and item states, customer and staff polling | Verify a connected hosted journey with dedicated test records |
-| Realtime | Reverb events, private staff channels, and polling fallback | Verify hosted WebSocket delivery after configuring app credentials |
+| Menu and tables | Owner menu review, versioned publishing, image-to-menu drafts, QR links | Configure a dedicated Gemini key to verify live image extraction |
+| Ordering | Table-scoped guest orders, retained item history, staff queue, forward-only kitchen and item states, customer and staff polling | Browser-based owner/staff journey and real restaurant onboarding |
+| Realtime | Hosted Reverb private order events and polling fallback | Long-running reliability and real-device checks |
 | Payments | Staff-confirmed cash settlement | Implement Polar checkout with verified callbacks; prototype Stripe/Chapa routes are disabled |
 | Operations | SQLite local setup, combined Docker image, optional Netlify static config | Verify the live deployment, backups, and monitoring |
 
-The backend uses Laravel 13 and PHP 8.3+; the frontend uses React 19, TypeScript, Vite 8, and Tailwind CSS 4. Menu extraction returns a clear unavailable response without a Gemini key. Do not add live AI or payment credentials yet.
+The backend uses Laravel 13 and PHP 8.3+; the frontend uses React 19, TypeScript, Vite 8, and Tailwind CSS 4. The owner editor loads the current menu, accepts an AI draft or manual edits, checks missing prices, and asks for confirmation before publishing. A version check rejects stale drafts. Previous menu items remain archived so order history retains its references. Menu extraction returns a clear unavailable response without a Gemini key.
 
 The order lifecycle is placed → in progress → ready → delivered. Staff advance individual items from pending → preparing → done while the order is in progress; all items must be done before the order is ready. Guests may cancel an unpaid placed order. Staff record delivery, after which the guest may confirm receipt. Delivered and cancelled orders cannot be reopened. Guest and staff screens poll when Reverb is not configured.
 
@@ -59,7 +59,7 @@ npm ci
 npm run build
 ~~~
 
-The feature tests cover restaurant isolation for public menu items, order operations, owner management routes, broadcast channel callbacks, cash-payment labels, QR token generation, and safe default seeding. The customer and staff interfaces still need a full connected browser test before release.
+The feature tests cover menu ownership, safe publishing and order history, fixture-only AI extraction, restaurant isolation, order operations, broadcast channels, cash labels, QR tokens, and safe seeding. CI also exercises private order events in a disposable PostgreSQL/Reverb container. A scoped hosted API/WebSocket order journey passed; browser-based owner/staff verification is still needed.
 
 ## Free demo deployment
 
@@ -67,7 +67,7 @@ The feature tests cover restaurant isolation for public menu items, order operat
 - `frontend/netlify.toml` is an optional separate frontend configuration. It proxies `/api/*` to Render to keep guest cookies on the frontend's origin. Configure the Netlify site base directory as `frontend` and verify the proxy target before switching traffic to it.
 - `scripts/configure-hosting.ps1` accepts the direct Neon URL in a hidden prompt and stores it with a generated Laravel key in the ignored `.qurve-hosting.xml` file, encrypted to the current Windows account.
 - The combined image runs Apache and Reverb together. To enable realtime on the existing service, set a dedicated `REVERB_APP_ID`, public `REVERB_APP_KEY`, private `REVERB_APP_SECRET`, `REVERB_HOST=127.0.0.1`, `REVERB_PORT=8080`, `REVERB_SCHEME=http`, `REVERB_ALLOWED_ORIGINS=latentlabs-qurve-api.onrender.com`, `BROADCAST_CONNECTION=reverb`, and `VITE_REVERB_APP_KEY` equal to the public app key. Render passes the Vite key as a Docker build argument. Do not put the private secret in a build argument or repository. The browser connects through the service's WSS proxy on port 443; staff authentication uses `/api/broadcasting/auth`. Polling still refreshes the board if a socket disconnects.
-- Leave AI, Stripe, and Chapa credentials unset in the free demo. Cash collection is confirmed by staff. Online billing requires a separately verified Polar implementation.
+- To enable image extraction, set `GEMINI_API_KEY` as a server-only Render environment variable from a dedicated Google AI Studio project with billing disabled. `GEMINI_MODEL` defaults to `gemini-2.5-flash`; use a model your free project permits. Never use a `VITE_` prefix or commit the key. Until configured, owners can edit menus manually. Cash collection is confirmed by staff. Online billing requires a separately verified Polar implementation; leave Stripe and Chapa credentials unset.
 
 ## Repository layout
 

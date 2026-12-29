@@ -77,7 +77,7 @@ try {
     method: 'POST', token, body: { name: 'CI Restaurant', slug: `ci-${suffix}` },
   })).data;
   const menu = (await request('/menu/bulk-save', {
-    method: 'POST', token, body: { restaurant_id: restaurant.id, categories: [{ name: 'Mains', items: [{ name: 'Soup', price: 12.5 }] }] },
+    method: 'POST', token, body: { restaurant_id: restaurant.id, menu_version: 0, categories: [{ name: 'Mains', items: [{ name: 'Soup', price: 12.5 }] }] },
   })).data;
   const table = (await request('/tables', {
     method: 'POST', token, body: { restaurant_id: restaurant.id, number: 'CI1' },

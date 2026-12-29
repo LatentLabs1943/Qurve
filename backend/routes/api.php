@@ -40,6 +40,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\EnsureActiveStaff::class
 
     Route::middleware(\App\Http\Middleware\EnsureOwner::class)->group(function () {
         Route::apiResource('restaurants', RestaurantController::class);
+        Route::get('/menu', [MenuController::class, 'index']);
         Route::post('/menu/extract', [MenuController::class, 'extractFromImage']);
         Route::post('/menu/bulk-save', [MenuController::class, 'bulkSave']);
         Route::apiResource('staff', StaffController::class);
