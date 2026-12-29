@@ -16,6 +16,7 @@ class Restaurant extends Model
 
     protected $casts = [
         'active' => 'boolean',
+        'menu_version' => 'integer',
     ];
 
     public function owner(): BelongsTo
