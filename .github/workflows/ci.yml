@@ -39,10 +39,56 @@ jobs:
 
   api-image:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: qurve_test
+          POSTGRES_USER: qurve
+          POSTGRES_PASSWORD: qurve_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qurve -d qurve_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --tag qurve-ci --file Dockerfile .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: docker build --tag qurve-ci --build-arg VITE_REVERB_APP_KEY=ci-key --file Dockerfile .
       - run: docker run --rm --entrypoint php qurve-ci -m | grep -Fx pcntl
+      - name: Start disposable web and Reverb service
+        run: >-
+          docker run --detach --name qurve-smoke --network host
+          -e APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+          -e APP_URL=http://127.0.0.1:10000
+          -e DB_URL=postgresql://qurve:qurve_test@127.0.0.1:5432/qurve_test?sslmode=disable
+          -e BROADCAST_CONNECTION=reverb
+          -e REVERB_APP_ID=ci-app
+          -e REVERB_APP_KEY=ci-key
+          -e REVERB_APP_SECRET=ci-secret
+          -e REVERB_HOST=127.0.0.1
+          -e REVERB_PORT=8080
+          -e REVERB_SCHEME=http
+          -e REVERB_ALLOWED_ORIGINS=127.0.0.1
+          qurve-ci
+      - name: Wait for web health
+        run: |
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:10000/up > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          docker logs qurve-smoke
+          exit 1
+      - run: node scripts/verify-reverb.mjs
+      - if: always()
+        run: docker rm --force qurve-smoke || true
 
   postgres-migrations:
     runs-on: ubuntu-latest
