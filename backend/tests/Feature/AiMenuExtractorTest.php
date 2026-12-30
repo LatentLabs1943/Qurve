@@ -34,7 +34,6 @@ class AiMenuExtractorTest extends TestCase
     public function test_extraction_returns_reviewable_draft_and_never_puts_key_in_url(): void
     {
         config()->set('services.gemini.key', 'test-only-key');
-        config()->set('services.gemini.model', 'gemini-2.5-flash');
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->providerReply([
             ['name' => 'Lunch', 'items' => [
                 ['name' => 'Soup', 'description' => 'With herbs', 'price' => 12.5],
@@ -50,7 +49,7 @@ class AiMenuExtractorTest extends TestCase
         Http::assertSent(fn ($request) =>
             $request->hasHeader('x-goog-api-key', 'test-only-key')
             && !str_contains($request->url(), 'test-only-key')
-            && str_contains($request->url(), 'gemini-2.5-flash:generateContent')
+            && str_contains($request->url(), 'gemini-3.5-flash-lite:generateContent')
         );
     }
 
